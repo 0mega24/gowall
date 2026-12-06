@@ -1,0 +1,31 @@
+# Classic xterm references. All absent keys use the gowall defaults.
+
+[slots.black]
+reference = "#000000"
+
+[slots.red]
+reference = "#cd0000"
+
+[slots.green]
+reference = "#00cd00"
+
+[slots.yellow]
+reference = "#cdcd00"
+
+[slots.blue]
+reference = "#0000ee"
+
+[slots.magenta]
+reference = "#cd00cd"
+
+[slots.cyan]
+reference = "#00cdcd"
+
+[slots.white]
+reference = "#e5e5e5"
+
+[slots.background]
+reference = "#000000"
+
+[slots.foreground]
+reference = "#ffffff"
