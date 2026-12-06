@@ -6,6 +6,8 @@ semantic versioning.
 ## [Unreleased]
 
 ### Added
+- Strict template headers and theme rendering, with example themes for Alacritty, kitty, Ghostty,
+  foot, rofi, Waybar, GTK 3/4, and POSIX shells.
 - Pure theme generation with recipe validation, nine-stage traces, dark and light variants,
   contrast diagnostics, and minimum-cost candidate assignment.
 - Pull-stage hue guards keep ANSI hue slots and chromatic extras inside their reference sectors,
