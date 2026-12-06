@@ -6,6 +6,8 @@ semantic versioning.
 ## [Unreleased]
 
 ### Added
+- Desktop colour-scheme reader through the XDG portal, with support for older portals and errors
+  that let callers fall back when the session bus or portal is unavailable.
 - Strict TOML config loading, defaults, file inheritance, atomic saves with backups, and capture.
   Shipped ansi16 and xterm examples, `gowall init`, and `gowall config path|check`.
 - Strict template headers and theme rendering, with example themes for Alacritty, kitty, Ghostty,
