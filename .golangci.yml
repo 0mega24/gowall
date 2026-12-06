@@ -1,0 +1,98 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - errorlint
+    - revive
+    - gosec
+    - modernize
+    - ineffassign
+    - unused
+    - depguard
+    - nolintlint
+    - misspell
+    - unconvert
+    - usestdlibvars
+    - gocritic
+    - bodyclose
+    - testifylint
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+    revive:
+      enable-default-rules: true
+      rules:
+        # A name like Generate or Apply says enough; a forced doc comment only repeats it.
+        - name: exported
+          disabled: true
+    depguard:
+      rules:
+        # Generation is a pure function: image and recipe in, theme out (docs/DESIGN.md).
+        theme:
+          files: ["**/theme/**"]
+          deny:
+            - pkg: os
+              desc: theme does no I/O; engine loads files and passes data in
+            - pkg: os/exec
+              desc: theme does no I/O
+            - pkg: net
+              desc: theme does no I/O
+            - pkg: github.com/0mega24/gowall/v3/engine
+            - pkg: github.com/0mega24/gowall/v3/internal/cli
+            - pkg: github.com/0mega24/gowall/v3/internal/tui
+        # The front ends go through engine, so a script can do all that the TUI can.
+        tui:
+          files: ["**/internal/tui/**"]
+          deny:
+            - pkg: github.com/0mega24/gowall/v3/internal/cli
+            - pkg: github.com/0mega24/golor/v2
+              desc: colour work belongs in theme; the TUI only shows results
+        # Only plugin add and update use the network (docs/DESIGN.md, Plugins).
+        network:
+          files: ["$all", "!**/internal/plugins/**"]
+          deny:
+            - pkg: net/http
+              desc: only internal/plugins fetches
+        banned:
+          files: ["$all"]
+          deny:
+            - pkg: io/ioutil
+              desc: use io and os
+            - pkg: github.com/pkg/errors
+              desc: use errors and fmt.Errorf with %w
+            - pkg: github.com/BurntSushi/toml
+              desc: use github.com/pelletier/go-toml/v2 (docs/decisions/0001)
+            - pkg: github.com/charmbracelet/bubbletea
+              desc: use charm.land/bubbletea/v2
+            - pkg: github.com/charmbracelet/lipgloss
+              desc: use charm.land/lipgloss/v2
+            - pkg: github.com/charmbracelet/bubbles
+              desc: use charm.land/bubbles/v2
+  exclusions:
+    generated: lax
+    rules:
+      # Tests run git and the CLI with variable arguments on purpose.
+      - path: _test\.go
+        linters: [gosec]
+
+formatters:
+  enable:
+    - gofumpt
+    - gci
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule
+  exclusions:
+    generated: lax

@@ -1,0 +1,71 @@
+# Release build: `make snapshot` locally, `make release` from the release workflow on a v* tag.
+version: 2
+
+project_name: gowall
+
+before:
+  hooks:
+    - mkdir -p completions
+    - sh -c 'go run ./cmd/gowall completion bash > completions/gowall.bash'
+    - sh -c 'go run ./cmd/gowall completion zsh > completions/_gowall'
+    - sh -c 'go run ./cmd/gowall completion fish > completions/gowall.fish'
+
+builds:
+  - id: gowall
+    main: ./cmd/gowall
+    binary: gowall
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    # The same values as the Makefile's LDFLAGS.
+    ldflags:
+      - -s -w
+      - -X github.com/0mega24/gowall/v3/internal/version.Version={{ .Version }}
+      - -X github.com/0mega24/gowall/v3/internal/version.Commit={{ .ShortCommit }}
+      - -X github.com/0mega24/gowall/v3/internal/version.Date={{ .Date }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md, CHANGELOG.md, completions/*, examples/**/*]
+
+checksum:
+  name_template: checksums.txt
+
+nfpms:
+  - id: packages
+    package_name: gowall
+    file_name_template: "{{ .ConventionalFileName }}"
+    vendor: 0mega24
+    homepage: https://github.com/0mega24/gowall
+    maintainer: 0mega24 <0mega24@users.noreply.github.com>
+    description: One wallpaper in, a whole desktop of colours out.
+    license: Apache-2.0
+    formats: [deb, rpm, archlinux]
+    contents:
+      - src: completions/gowall.bash
+        dst: /usr/share/bash-completion/completions/gowall
+      - src: completions/_gowall
+        dst: /usr/share/zsh/site-functions/_gowall
+      - src: completions/gowall.fish
+        dst: /usr/share/fish/vendor_completions.d/gowall.fish
+      # Plain files for `gowall init` to copy; nothing is built into the binary.
+      - src: examples/
+        dst: /usr/share/gowall/examples
+        type: tree
+      - src: LICENSE
+        dst: /usr/share/licenses/gowall/LICENSE
+
+changelog:
+  use: github
+  groups:
+    - title: Features
+      regexp: '^feat'
+    - title: Fixes
+      regexp: '^fix'
+    - title: Other
+      regexp: '.*'
+
+release:
+  draft: true # a person checks the notes and the files, then publishes
