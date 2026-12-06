@@ -12,3 +12,7 @@ Plan: docs/DESIGN.md, "First milestones".
   brown candidate, so the pull stage now has a hue guard (`hue-guard` warning). Review fixes: paired
   contrast shifts keep each slot's direction, contrast fits fall back to the other endpoint, and
   the guard inset scales in narrow sectors.
+
+- 2026-12-06: M4a templates (branch `templates`): `internal/templates` (TOML header, loading,
+  named-key rendering) and eight example templates: alacritty, foot, ghostty, gtk, kitty, rofi,
+  shell, waybar.
