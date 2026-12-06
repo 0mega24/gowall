@@ -11,6 +11,8 @@ apps, and `gowall restore` undoes any apply.
 > **v3 is being rewritten from scratch on this branch.** Only `gowall version` works so far. The
 > design is in [docs/DESIGN.md](docs/DESIGN.md). The v1 code is on `main`.
 
+![A terminal runs gowall version, which prints 3.0.0-dev, then gowall --help, which lists the commands](docs/demo/version.gif)
+
 ## Build
 
 ```sh
