@@ -16,3 +16,7 @@ Plan: docs/DESIGN.md, "First milestones".
   brown candidate, so the pull stage now has a hue guard (`hue-guard` warning). Review fixes: paired
   contrast shifts keep each slot's direction, contrast fits fall back to the other endpoint, and
   the guard inset scales in narrow sectors.
+
+- 2026-12-06: M3 config (branch `config`): package `config` (strict TOML over theme defaults,
+  local extends, atomic save with .bak), example configs ansi16 and xterm, `gowall init` and
+  `gowall config check`, testscript CLI tests.
