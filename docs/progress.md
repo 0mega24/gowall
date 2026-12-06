@@ -9,3 +9,10 @@ Plan: docs/DESIGN.md, "First milestones".
 - 2026-12-06: demo pipeline (bd gowall-t5j.1, branch `demo`): `make demo` records docs/demo/*.tape with vhs
   and JetBrains Mono from nixpkgs; version.gif in the README; three sample wallpapers; tape plan in
   docs/demo/README.md.
+
+
+- 2026-12-06: M2 core (branch `core`): `theme.Generate` with the nine stages, `internal/assign`
+  (Hungarian), and TestSameVibe on three landscapes. The fixed 50% hue pull let magenta take a
+  brown candidate, so the pull stage now has a hue guard (`hue-guard` warning). Review fixes: paired
+  contrast shifts keep each slot's direction, contrast fits fall back to the other endpoint, and
+  the guard inset scales in narrow sectors.
