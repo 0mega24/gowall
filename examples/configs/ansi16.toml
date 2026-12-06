@@ -1,0 +1,170 @@
+# Muted ANSI references. All processing values below are their defaults.
+extends = "" # Optional base config, relative to this file.
+
+[process]
+algorithm = "kmeans" # Extraction method: kmeans, mediancut or octree.
+candidates = 24 # Number of extracted candidates.
+seed = 1 # Repeatable extraction seed.
+max_iterations = 32 # K-means iteration limit.
+sample_size = 512 # Maximum image dimension; zero keeps the original size.
+merge_distance = 0.04 # Merge candidates closer than this OKLab distance.
+
+[pairing]
+strength = 0.5 # Pull candidates towards each slot reference.
+tone_pull = 0.5 # Pull candidate lightness towards the reference.
+
+[blanket]
+lightness = 0.0 # Global OKLCH lightness offset.
+chroma = 0.0 # Global relative chroma change.
+hue = 0.0 # Global hue rotation in degrees.
+
+[brights]
+lightness = 0.10 # Bright slot lightness offset from its normal slot.
+chroma = 0.0 # Bright slot relative chroma change.
+hue = 0.0 # Bright slot hue rotation in degrees.
+
+[context]
+foreground_contrast = 4.5 # Minimum foreground/background contrast ratio.
+ansi_contrast = 3.0 # Requested ANSI/background contrast ratio.
+min_distinct = 0.05 # Minimum distance between output colours.
+
+[slots.black]
+reference = "#282a2e" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.red]
+reference = "#c87b7b" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.green]
+reference = "#9fb890" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.yellow]
+reference = "#d8c38a" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.blue]
+reference = "#81a2be" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.magenta]
+reference = "#b294bb" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.cyan]
+reference = "#8abeb7" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.white]
+reference = "#c5c8c6" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.bright_black]
+# reference is absent: derive from the normal slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.bright_red]
+# reference is absent: derive from the normal slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.bright_green]
+# reference is absent: derive from the normal slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.bright_yellow]
+# reference is absent: derive from the normal slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.bright_blue]
+# reference is absent: derive from the normal slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.bright_magenta]
+# reference is absent: derive from the normal slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.bright_cyan]
+# reference is absent: derive from the normal slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.bright_white]
+# reference is absent: derive from the normal slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.background]
+reference = "#1d1f21" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[slots.foreground]
+reference = "#e0e0e0" # Colour character for this slot.
+# strength is absent: use pairing.strength.
+# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# pin is absent: no exact output override.
+adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
+
+[colors] # No named extras by default.
+# An extra uses from = "red" or reference = "#rrggbb".
+# Optional strength inherits pairing.strength; adjust defaults to zero; pin is absent.
+
+[templates]
+enabled = [] # Template names to render.
+
+[templates.targets] # Optional per-template output paths; empty by default.
+
+[plugins] # No plugins by default. Fetching comes in a later release.
+# Each plugin has source (link), target (path), and enabled (boolean).
+
+[appearance]
+mode = "auto" # Appearance selection: auto, dark or light.
