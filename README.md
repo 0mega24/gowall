@@ -8,8 +8,20 @@ wallpaper gives a theme with the same contrast and meaning. Templates then write
 apps, and `gowall restore` undoes any apply.
 
 > [!NOTE]
-> **v3 is being rewritten from scratch on this branch.** Only `gowall version` works so far. The
+> **v3 is being rewritten from scratch on this branch.** `gowall init`, `gowall config` and `gowall version` are available. The
 > design is in [docs/DESIGN.md](docs/DESIGN.md). The v1 code is on `main`.
+
+## Getting started
+
+With the packaged examples installed:
+
+```sh
+gowall init                 # copy the ansi16 config
+gowall init --list          # compare available examples with your copies
+gowall config check         # validate and print the effective config
+```
+
+Use `gowall init --config xterm` for classic references. `gowall config path` prints the file path.
 
 ## Build
 

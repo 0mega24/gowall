@@ -41,5 +41,6 @@ func newRoot() *cobra.Command {
 			return err
 		},
 	})
+	root.AddCommand(newConfig(), newInit())
 	return root
 }
