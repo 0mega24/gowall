@@ -18,7 +18,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	if err := root.ExecuteContext(ctx); err != nil {
-		fmt.Fprintln(stderr, "gowall:", err)
+		_, _ = fmt.Fprintln(stderr, "gowall:", err) // a failed write to stderr has nowhere left to go
 		return 1
 	}
 	return 0

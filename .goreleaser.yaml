@@ -28,7 +28,7 @@ builds:
 archives:
   - formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    files: [LICENSE, README.md, CHANGELOG.md, completions/*, examples/**/*]
+    files: [LICENSE, README.md, CHANGELOG.md, completions/*, "examples/**"]
 
 checksum:
   name_template: checksums.txt
