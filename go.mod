@@ -2,7 +2,10 @@ module github.com/0mega24/gowall/v3
 
 go 1.27
 
-require github.com/spf13/cobra v1.10.2
+require (
+	github.com/0mega24/golor/v2 v2.1.0
+	github.com/spf13/cobra v1.10.2
+)
 
 require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
