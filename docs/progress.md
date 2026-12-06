@@ -6,3 +6,6 @@ Plan: docs/DESIGN.md, "First milestones".
   `version`, Nix flake and modules, Makefile verbs, golangci + depguard, layout test, goreleaser,
   GitHub-hosted CI, design and decision 0001. Plan page: https://claude.ai/artifact/STQgqvaFm2pBD6s3WX9sm4
   TUI mockups: https://claude.ai/artifact/Ddfs7nshwPmvqU1qpqMJsN
+- 2026-12-06: demo pipeline (bd gowall-t5j.1, branch `demo`): `make demo` records docs/demo/*.tape with vhs
+  and JetBrains Mono from nixpkgs; version.gif in the README; three sample wallpapers; tape plan in
+  docs/demo/README.md.
