@@ -13,7 +13,8 @@ import (
 var (
 	topLevel = []string{
 		".editorconfig", ".envrc", ".github", ".gitignore", ".golangci.yml", ".goreleaser.yaml",
-		"AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "LICENSE", "Makefile", "README.md",
+		"AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md", "LICENSE", "Makefile", "README.md",
+		"SECURITY.md",
 		"cmd", "config", "docs", "engine", "examples", "flake.lock", "flake.nix", "go.mod", "go.sum",
 		"go.tool.mod", "go.tool.sum", "internal", "nix", "theme",
 	}
