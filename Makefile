@@ -11,8 +11,8 @@ MAKEFLAGS     += --warn-undefined-variables --no-builtin-rules --no-print-direct
 .SUFFIXES:
 
 # Every build and test runs at low CPU and IO priority, so the desktop stays usable while
-# worktrees build. LOWPRIO=0 turns it off (benchmarks).
-LOWPRIO ?= 1
+# worktrees build. LOWPRIO=0 turns it off (benchmarks, and demo: vhs drops frames at low priority).
+LOWPRIO ?= $(if $(filter demo,$(MAKECMDGOALS)),0,1)
 ifeq ($(LOWPRIO),1)
 $(shell renice -n 19 -p $$PPID >/dev/null 2>&1; ionice -c 3 -p $$PPID >/dev/null 2>&1)
 endif
@@ -177,6 +177,17 @@ cover: ## Coverage report in coverage.html
 	$(GOTESTSUM) -- -coverprofile=coverage.out -covermode=atomic ./...
 	$(DEV) $(GO) tool cover -func=coverage.out | tail -n 1
 	$(DEV) $(GO) tool cover -html=coverage.out -o coverage.html
+
+##@ Docs
+TAPES := $(filter-out docs/demo/theme.tape,$(wildcard docs/demo/*.tape))
+
+.PHONY: demo
+demo: ## Record each docs/demo/*.tape to a gif (vhs and the font from nixpkgs)
+	$(MAKE) build LOWPRIO=0 VERSION="$$(cat internal/version/VERSION)"
+	ln -sfn "$$(nix build --no-link --print-out-paths nixpkgs#jetbrains-mono)/share/fonts" /tmp/gowall-demo-fonts
+	PATH="$(CURDIR)/$(BIN_DIR):$$PATH" FONTCONFIG_FILE="$(CURDIR)/docs/demo/fonts.conf" \
+	  nix shell nixpkgs#vhs -c bash -ec 'for t in "$$@"; do vhs "$$t"; done' _ $(TAPES)
+	rm -rf /tmp/gowall-demo /tmp/gowall-demo-fonts /tmp/gowall-demo-fonts-cache
 
 ##@ Nix
 .PHONY: nix-build
