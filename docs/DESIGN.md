@@ -201,7 +201,7 @@ This tree is the only allowed layout. `internal/layout_test.go` enforces the top
 
 ```
 .
-|-- .github/workflows/   # ci.yml, release.yml (GitHub-hosted runners)
+|-- .github/             # workflows (GitHub-hosted runners), issue and PR templates
 |-- cmd/gowall/          # main only
 |-- theme/               # public: pure generation (planned)
 |-- config/              # public: config file (planned)
@@ -221,5 +221,5 @@ This tree is the only allowed layout. `internal/layout_test.go` enforces the top
 |-- docs/                # DESIGN.md, decisions/, briefs/, progress, known issues, routing
 |-- flake.nix, flake.lock, Makefile, go.mod, go.sum, go.tool.mod, go.tool.sum
 |-- .golangci.yml, .goreleaser.yaml, .editorconfig, .envrc, .gitignore
-`-- AGENTS.md, CLAUDE.md, README.md, CHANGELOG.md, LICENSE
+`-- AGENTS.md, CLAUDE.md, README.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, LICENSE
 ```
