@@ -24,3 +24,7 @@ Plan: docs/DESIGN.md, "First milestones".
 - 2026-12-06: M4a templates (branch `templates`): `internal/templates` (TOML header, loading,
   named-key rendering) and eight example templates: alacritty, foot, ghostty, gtk, kitty, rofi,
   shell, waybar.
+
+- 2026-12-06: M4 appearance: portal colour-scheme reader, legacy Read fallback, parser and private
+  bus tests. Parser and no-bus tests and go vet pass; sandbox socket restrictions block portal
+  integration. Installed golangci-lint targets Go 1.26 and cannot lint this Go 1.27 module.
