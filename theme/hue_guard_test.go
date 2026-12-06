@@ -61,6 +61,15 @@ func TestHueSector(t *testing.T) {
 	}
 }
 
+func TestHueGuardNarrowSectorKeepsReference(t *testing.T) {
+	ref := toLCH(colorHex(t, "#ff0000"))
+	references := []float64{ref.H, toLCH(colorHex(t, "#ff0100")).H, toLCH(colorHex(t, "#ff0001")).H}
+	got, changed := guardHue(ref, ref.H, references)
+	if got != ref || changed {
+		t.Fatalf("guardHue = %v, %v; want unchanged %v, false", got, changed, ref)
+	}
+}
+
 func TestHueGuardLeavesUserTuning(t *testing.T) {
 	for _, tt := range []struct {
 		name   string

@@ -75,7 +75,7 @@ takes a `context.Context` first.
 | 4 pull | hue moves toward the reference by strength; lightness and chroma by strength × tone_pull | `strength`, `tone_pull` |
 | 5 blanket | one global OKLCH shift: lightness offset, relative chroma, hue rotation | `[blanket]` |
 | 6 per-slot | slot deltas, then absolute channel locks | `adjust`, `lock_*` |
-| 7 relate | brights derive from their normal slot; extras derive with `from` | `[brights]`, `[colors.*]` |
+| 7 relate | brights derive from their normal slot with Brights tuning, then the slot's own adjust and locks; extras derive with `from` | `[brights]`, `[colors.*]` |
 | 8 context | per variant, lightness only: contrast against bg; normal and bright move together | `[context]` |
 | 9 pin | exact pins overwrite last; a pin that fails contrast warns but never changes | `pin` |
 

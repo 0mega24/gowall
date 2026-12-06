@@ -53,14 +53,17 @@ Stage rules (DESIGN.md is the source; these settle the details):
 4. pull, in OKLCH: hue moves toward the reference by strength (shortest arc); L and C by
    strength × tone_pull. An achromatic candidate (C < 0.02) takes the reference hue.
 5. blanket: L + Lightness, C × (1 + Chroma), H + Hue. 6. per-slot: Adjust the same way, then locks
-   set absolute channels. 7. relate: bright_x = normal_x (after 6) with Brights tuning; a bright slot
-   with its own Reference is matched like a normal slot instead. Extras with `from` derive from that
-   slot with their Adjust.
+   set absolute channels. 7. relate: bright_x = normal_x (after 6) with Brights tuning, then the
+   slot's own adjust and locks; a bright slot with its own Reference is matched like a normal slot
+   instead. Extras with `from` derive from that slot with their Adjust.
 8. context, per mode: dark uses bg/fg; light swaps them. Foreground moves in lightness only until
-   ForegroundContrast (`contrast.Ratio`) holds. Each ANSI slot moves in lightness only, away from the
-   background, until ANSIContrast holds (0 = off); exempt: black in dark; white and bright_white in
-   light. If a normal and its bright both move, both take the larger shift. Code
-   `contrast-adjusted` (info) per moved slot, `contrast-unmet` (warn) if 0..1 is reached first.
+   ForegroundContrast (`contrast.Ratio`) holds. Each ANSI slot moves in lightness only until
+   ANSIContrast holds (0 = off); exempt: black in dark; white and bright_white in light. Contrast
+   fits search away from the background first, then toward the opposite endpoint if the first
+   endpoint cannot meet the target. If neither endpoint meets it, use the endpoint with the higher
+   ratio. If a normal and its bright both move, both take the larger shift magnitude, each in its
+   own fitting direction. Code `contrast-adjusted` (info) per moved slot, `contrast-unmet` (warn)
+   if neither endpoint can meet the target.
    Hue slots closer than MinDistinct (OKLab) → `indistinct` (warn), never moved. Extras skip it.
 9. pin: exact pins overwrite last; a pin under the contrast target → `pin-contrast` (warn).
 Tones: 8 steps from background to foreground in OKLab, per mode. Convert back with

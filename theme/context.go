@@ -11,7 +11,8 @@ import (
 
 func colorRatio(a, b Color) float64 { return contrast.Ratio(toGolor(a), toGolor(b)) }
 
-// fitContrast searches only lightness, away from the background.
+// fitContrast searches only lightness, first away from the background. If that endpoint cannot
+// meet the target, it tries the opposite endpoint. If neither can, it returns the higher-ratio one.
 // Testing rounded RGB colors during the search makes the returned ratio meet the target.
 func fitContrast(c, bg Color, target float64) (Color, float64) {
 	return fitContrastLCH(toLCH(c), c, bg, target)
@@ -29,8 +30,17 @@ func fitContrastLCH(lch convert.OKLCH, c, bg Color, target float64) (Color, floa
 	end := lch
 	end.L = endpoint
 	best := fromLCH(end)
-	if colorRatio(best, bg) < target {
-		return best, endpoint - lch.L
+	if ratio := colorRatio(best, bg); ratio < target {
+		end.L = 1 - endpoint
+		opposite := fromLCH(end)
+		oppositeRatio := colorRatio(opposite, bg)
+		if oppositeRatio <= ratio {
+			return best, endpoint - originalL
+		}
+		endpoint = end.L
+		if oppositeRatio < target {
+			return opposite, endpoint - originalL
+		}
 	}
 	low, high := 0.0, 1.0
 	for range 40 {
@@ -66,13 +76,10 @@ func applyContext(input []Color, source []convert.OKLCH, settings Context, mode 
 		if shifts[i] == 0 || shifts[i+8] == 0 {
 			continue
 		}
-		shift := shifts[i]
-		if math.Abs(shifts[i+8]) > math.Abs(shift) {
-			shift = shifts[i+8]
-		}
+		magnitude := math.Max(math.Abs(shifts[i]), math.Abs(shifts[i+8]))
 		for _, j := range []int{i, i + 8} {
 			lch := source[j]
-			lch.L = clampL(lch.L + shift)
+			lch.L = clampL(lch.L + math.Copysign(magnitude, shifts[j]))
 			output[j] = fromLCH(lch)
 		}
 	}
