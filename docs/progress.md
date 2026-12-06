@@ -6,10 +6,10 @@ Plan: docs/DESIGN.md, "First milestones".
   `version`, Nix flake and modules, Makefile verbs, golangci + depguard, layout test, goreleaser,
   GitHub-hosted CI, design and decision 0001. Plan page: https://claude.ai/artifact/STQgqvaFm2pBD6s3WX9sm4
   TUI mockups: https://claude.ai/artifact/Ddfs7nshwPmvqU1qpqMJsN
+
 - 2026-12-06: demo pipeline (bd gowall-t5j.1, branch `demo`): `make demo` records docs/demo/*.tape with vhs
   and JetBrains Mono from nixpkgs; version.gif in the README; three sample wallpapers; tape plan in
   docs/demo/README.md.
-
 
 - 2026-12-06: M2 core (branch `core`): `theme.Generate` with the nine stages, `internal/assign`
   (Hungarian), and TestSameVibe on three landscapes. The fixed 50% hue pull let magenta take a
@@ -20,3 +20,7 @@ Plan: docs/DESIGN.md, "First milestones".
 - 2026-12-06: M3 config (branch `config`): package `config` (strict TOML over theme defaults,
   local extends, atomic save with .bak), example configs ansi16 and xterm, `gowall init` and
   `gowall config check`, testscript CLI tests.
+
+- 2026-12-06: M4a templates (branch `templates`): `internal/templates` (TOML header, loading,
+  named-key rendering) and eight example templates: alacritty, foot, ghostty, gtk, kitty, rofi,
+  shell, waybar.
