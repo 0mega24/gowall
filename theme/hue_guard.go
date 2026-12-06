@@ -36,7 +36,8 @@ func guardHue(c convert.OKLCH, own float64, references []float64) (convert.OKLCH
 	if delta > 180 {
 		delta -= 360
 	}
-	guarded := math.Max(-low/2+1, math.Min(high/2-1, delta))
+	lowHalf, highHalf := low/2, high/2
+	guarded := math.Max(-lowHalf+math.Min(1, lowHalf/2), math.Min(highHalf-math.Min(1, highHalf/2), delta))
 	if guarded == delta {
 		return c, false
 	}

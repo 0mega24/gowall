@@ -150,6 +150,26 @@ func TestIndependentBright(t *testing.T) {
 	}
 }
 
+func TestBrightAdjustAfterBrights(t *testing.T) {
+	r := testRecipe(t)
+	red := r.Slots["red"]
+	red.LockLightness = new(0.8)
+	red.LockChroma = new(0.0)
+	r.Slots["red"] = red
+	r.Brights.Lightness = 0.4
+	r.Slots["bright_red"] = SlotSpec{Adjust: Tuning{Lightness: -0.2}}
+	th, err := Generate(context.Background(), flatImage(), r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Brights clamps 0.8 + 0.4 to 1 before the slot subtracts 0.2.
+	want := fromLCH(convert.OKLCH{L: 0.8})
+	got := stageOf(t, traceOf(t, th, "bright_red"), Relate, "")
+	if got != want {
+		t.Fatalf("bright_red relate = %s, want %s (Brights before Adjust)", got.Hex(), want.Hex())
+	}
+}
+
 func TestContextFit(t *testing.T) {
 	bg := Color{0, 0, 0}
 	c := colorHex(t, "#555555")
@@ -164,6 +184,39 @@ func TestContextFit(t *testing.T) {
 	fitted, _ = fitContrast(Color{}, colorHex(t, "#777777"), 21)
 	if contrast.Ratio(toGolor(fitted), toGolor(colorHex(t, "#777777"))) >= 21 {
 		t.Fatal("impossible contrast reported met")
+	}
+}
+
+func TestContextPairKeepsFittingDirections(t *testing.T) {
+	input := make([]Color, 18)
+	input[16] = colorHex(t, "#777777")
+	input[1] = colorHex(t, "#666666")
+	input[9] = colorHex(t, "#888888")
+	source := make([]convert.OKLCH, len(input))
+	for i, c := range input {
+		source[i] = toLCH(c)
+	}
+	output, _ := applyContext(input, source, Context{ANSIContrast: 3}, Dark)
+	for _, i := range []int{1, 9} {
+		if ratio := colorRatio(output[i], input[16]); ratio < 3 {
+			t.Errorf("%s contrast = %g (%s), want >=3", SlotNames[i], ratio, output[i].Hex())
+		}
+		shift := toLCH(output[i]).L - source[i].L
+		if i == 1 && shift >= 0 || i == 9 && shift <= 0 {
+			t.Errorf("%s lightness shift = %g, want away from background", SlotNames[i], shift)
+		}
+	}
+}
+
+func TestContrastFallsBackToOppositeEndpoint(t *testing.T) {
+	c := colorHex(t, "#f9f1dd")
+	bg := colorHex(t, "#e0e0e0")
+	got, shift := fitContrast(c, bg, 3)
+	if ratio := colorRatio(got, bg); ratio < 3 {
+		t.Errorf("fitContrast = %s, contrast %g, want >=3", got.Hex(), ratio)
+	}
+	if shift >= 0 || toLCH(got).L >= toLCH(c).L {
+		t.Errorf("fitContrast = %s, shift %g, want darker", got.Hex(), shift)
 	}
 }
 
