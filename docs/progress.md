@@ -32,3 +32,14 @@ Plan: docs/DESIGN.md, "First milestones".
 
 - 2026-12-06: M5 appearance (branch `appearance`): `internal/appearance` reads the portal
   color-scheme (ReadOne, then Read). Tests run a private dbus-daemon; the engine wiring is next.
+
+- 2026-12-06: wired auto appearance through the engine with a one-second portal deadline and dark
+  fallback; init enables selected templates in both example configs. Removed demo setup edits.
+  Vet and affected tests pass; the full test run is blocked only by sandbox-denied private D-Bus
+  sockets in the two existing appearance integration tests. Lint is left to the orchestrator.
+
+- 2026-12-06: locked the example neutral lightness values to their references and made hue guards
+  info diagnostics. Generate and apply show info only with -v/--verbose. Red tests exposed weak
+  neutral roles, warning labels for info, and the missing flag; affected packages and go vet ./...
+  pass. go test ./... passes except the two existing appearance tests: the sandbox denies private
+  D-Bus socket binds. Lint is left to the orchestrator. No commit; existing changes and GIFs kept.

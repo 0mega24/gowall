@@ -6,6 +6,9 @@ semantic versioning.
 ## [Unreleased]
 
 ### Fixed
+- Keep example neutral slots dark or light with reference lightness locks.
+- Follow the desktop colour scheme in auto mode, with a one-second portal deadline and dark fallback.
+- Enable the templates selected by `gowall init --templates` in the copied config.
 - Preserve target symlinks and special permission bits during apply and restore.
 - Reject template targets that resolve to the same file.
 - Resume interrupted restores and ignore journal folders without a journal file.
@@ -29,5 +32,7 @@ semantic versioning.
   cannot meet the target; a normal and its bright share one shift size.
 
 ### Changed
+- Report hue guards as info. Generate and apply show info diagnostics only with `-v` or `--verbose`,
+  and print each diagnostic with its actual severity.
 - v3 starts over: a new module (`github.com/0mega24/gowall/v3`) with only `gowall version`.
   The v1 code stays on main.

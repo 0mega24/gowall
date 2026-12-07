@@ -13,21 +13,28 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/0mega24/gowall/v3/config"
+	"github.com/0mega24/gowall/v3/internal/appearance"
 	"github.com/0mega24/gowall/v3/internal/templates"
 	"github.com/0mega24/gowall/v3/internal/transaction"
 	"github.com/0mega24/gowall/v3/theme"
 )
 
-func ResolveMode(f config.File, override string) (theme.Mode, error) {
+func (e *Engine) ResolveMode(ctx context.Context, f config.File, override string) (theme.Mode, error) {
 	mode := override
 	if mode == "" {
 		mode = f.Appearance.Mode
 	}
-	// M5 adds the desktop portal for auto mode.
 	if mode == "auto" {
-		mode = "dark"
+		ctx, cancel := context.WithTimeout(ctx, time.Second)
+		defer cancel()
+		scheme, err := e.readScheme(ctx)
+		if err == nil && scheme == appearance.Light {
+			return theme.Light, nil
+		}
+		return theme.Dark, nil
 	}
 	if mode != "dark" && mode != "light" {
 		return "", fmt.Errorf("mode: must be dark or light")
@@ -39,6 +46,7 @@ type Engine struct {
 	configPath string
 	stateDir   string
 	getenv     func(string) string
+	readScheme func(context.Context) (appearance.Scheme, error)
 }
 type Result struct {
 	File      config.File
@@ -47,7 +55,7 @@ type Result struct {
 }
 
 func New(configPath, stateDir string, getenv func(string) string) *Engine {
-	return &Engine{configPath, stateDir, getenv}
+	return &Engine{configPath: configPath, stateDir: stateDir, getenv: getenv, readScheme: appearance.Read}
 }
 
 func (e *Engine) Plan(res Result, mode theme.Mode) ([]transaction.Write, error) {
@@ -145,7 +153,7 @@ func (e *Engine) Apply(ctx context.Context, imagePath, override string, dryRun b
 	if err != nil {
 		return Report{}, err
 	}
-	mode, err := ResolveMode(res.File, override)
+	mode, err := e.ResolveMode(ctx, res.File, override)
 	if err != nil {
 		return Report{}, err
 	}
@@ -268,7 +276,7 @@ func (e *Engine) Render(ctx context.Context, name, imagePath, override string) (
 	if err != nil {
 		return nil, nil, err
 	}
-	mode, err := ResolveMode(res.File, override)
+	mode, err := e.ResolveMode(ctx, res.File, override)
 	if err != nil {
 		return nil, nil, err
 	}

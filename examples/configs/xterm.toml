@@ -2,6 +2,7 @@
 
 [slots.black]
 reference = "#000000"
+lock_lightness = 0.000 # Neutral slots keep their dark or light role; the image gives only the tint.
 
 [slots.red]
 reference = "#cd0000"
@@ -23,9 +24,12 @@ reference = "#00cdcd"
 
 [slots.white]
 reference = "#e5e5e5"
+lock_lightness = 0.922 # Neutral slots keep their dark or light role; the image gives only the tint.
 
 [slots.background]
 reference = "#000000"
+lock_lightness = 0.000 # Neutral slots keep their dark or light role; the image gives only the tint.
 
 [slots.foreground]
 reference = "#ffffff"
+lock_lightness = 1.000 # Neutral slots keep their dark or light role; the image gives only the tint.

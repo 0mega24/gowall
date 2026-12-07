@@ -109,7 +109,7 @@ func TestHueGuardLeavesUserTuning(t *testing.T) {
 				t.Fatalf("user tuning hue = %.2f, want %.2f", got, tt.want)
 			}
 			for _, d := range th.Diagnostics {
-				if d.Code == "hue-guard" && (d.Severity != "warn" || d.Stage != Pull || d.Mode != "") {
+				if d.Code == "hue-guard" && (d.Severity != "info" || d.Stage != Pull || d.Mode != "") {
 					t.Fatalf("guard diagnostic = %+v", d)
 				}
 			}

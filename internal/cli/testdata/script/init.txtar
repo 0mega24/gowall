@@ -10,17 +10,18 @@ stdout 'templates/term.tmpl'
 ! stdout 'same|changed'
 exec gowall init --templates term
 ! stderr .
-cmp config/gowall/config.toml $EXAMPLES/configs/ansi16.toml
+grep '^enabled = \["term"\] # Template names to render\.$' config/gowall/config.toml
+cp config/gowall/config.toml installed-config
 cmp config/gowall/templates/term.tmpl term.tmpl
 exec gowall init --list
-stdout 'configs/ansi16.toml same'
+stdout 'configs/ansi16.toml changed'
 stdout 'templates/term.tmpl same'
 cp changed.tmpl config/gowall/templates/term.tmpl
 exec gowall init --list
 stdout 'templates/term.tmpl changed'
 ! exec gowall init
 stderr 'already exists: .*config/gowall/config.toml'
-cmp config/gowall/config.toml $EXAMPLES/configs/ansi16.toml
+cmp config/gowall/config.toml installed-config
 # An existing template must refuse the whole operation before copying the config.
 rm config/gowall/config.toml
 ! exec gowall init --config xterm --templates term
