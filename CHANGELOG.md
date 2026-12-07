@@ -6,6 +6,7 @@ semantic versioning.
 ## [Unreleased]
 
 ### Fixed
+- TUI apply dialog: the border keeps the frame background, so no shade shows outside the box.
 - TUI status line: "1 warning", not "1 warnings".
 - rofi example: colour names use `bright-black` and so on, because rasi names allow no `_`;
   rofi 2.1 rejected the old file.
