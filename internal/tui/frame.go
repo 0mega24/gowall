@@ -212,18 +212,20 @@ func tabKeys(tab int) [][2]string {
 }
 
 func (m Model) helpBox() []string {
+	// The border keeps the frame background, as in applyBox.
+	side := m.paint("│", dim, background, false)
 	line := func(s string) string {
-		return m.paint(fit(m.muted("│ ")+s, 59)+m.muted("│"), foreground, selection, false)
+		return side + m.paint(fit(" "+s, 58), foreground, selection, false) + side
 	}
 	heading := func(s string) string { return line(m.paint(s, blue, "", true)) }
 	key := func(k, d string) string { return line(m.paint(fmt.Sprintf(" %-16s", k), yellow, "", true) + m.text(d)) }
 	name := tabs()[m.tab]
 	top := m.muted("┌─ ") + m.bold("keys · "+name) + m.muted(" "+strings.Repeat("─", 30-len(name))+" ? or esc closes ─┐")
-	rows := []string{m.paint(fit(top, 60), foreground, selection, false), heading("move"), key("tab  shift+tab", "next or previous tab"), key("1 … 5", "jump to a tab"), key("↑ ↓   j k", "move in the list"), heading("this tab")}
+	rows := []string{m.paint(fit(top, 60), foreground, background, false), heading("move"), key("tab  shift+tab", "next or previous tab"), key("1 … 5", "jump to a tab"), key("↑ ↓   j k", "move in the list"), heading("this tab")}
 	for _, k := range tabKeys(m.tab) {
 		rows = append(rows, key(k[0], k[1]))
 	}
-	rows = append(rows, heading("anywhere"), key("ctrl+s", "save config (old one kept as .bak)"), key("A", "review and apply"), key("q", "quit; twice if unsaved"), m.paint("└"+strings.Repeat("─", 58)+"┘", dim, selection, false))
+	rows = append(rows, heading("anywhere"), key("ctrl+s", "save config (old one kept as .bak)"), key("A", "review and apply"), key("q", "quit; twice if unsaved"), m.paint("└"+strings.Repeat("─", 58)+"┘", dim, background, false))
 	return rows
 }
 
