@@ -104,7 +104,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		if len(warnings) > 0 {
-			m.status = fmt.Sprintf("%d warnings · %s", len(warnings), warnings[0].Message)
+			noun := "warnings"
+			if len(warnings) == 1 {
+				noun = "warning"
+			}
+			m.status = fmt.Sprintf("%d %s · %s", len(warnings), noun, warnings[0].Message)
 		}
 	case tea.KeyPressMsg:
 		return m.key(msg)

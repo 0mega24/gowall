@@ -20,5 +20,5 @@
                         │ blue = "#6b919c"                                      
                         │ magenta = "#ce80b0"                                   
 ────────────────────────────────────────────────────────────────────────────────
- 1 warnings · candidate is far from reference                                   
+ 1 warning · candidate is far from reference                                    
  ↑↓ template  space on/off  v rendered/source/diff  A apply  ? keys             
