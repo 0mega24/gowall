@@ -43,6 +43,12 @@ func TestPlan(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if err := os.Mkdir(filepath.Join(dir, "real"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("real", filepath.Join(dir, "alias")); err != nil {
+		t.Fatal(err)
+	}
 	e := New(filepath.Join(dir, "config.toml"), filepath.Join(dir, "state"), func(string) string { return dir })
 	for _, tc := range []struct {
 		name    string
@@ -52,6 +58,7 @@ func TestPlan(t *testing.T) {
 	}{
 		{"order", []string{"b", "a"}, map[string]string{"b": "$HOME/override"}, ""},
 		{"duplicate", []string{"a", "b"}, map[string]string{"b": "$HOME/a"}, "duplicate target"},
+		{"symlink duplicate", []string{"a", "b"}, map[string]string{"a": "$HOME/real/theme", "b": "$HOME/alias/theme"}, "duplicate target"},
 		{"missing", []string{"missing"}, nil, "missing"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

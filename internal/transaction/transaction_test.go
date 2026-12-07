@@ -2,6 +2,7 @@ package transaction
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -157,4 +158,179 @@ func TestRestoreDirectoryConflict(t *testing.T) {
 	if err != nil || !info.IsDir() {
 		t.Fatalf("user directory = %v, %v", info, err)
 	}
+}
+
+func TestApplySyncsJournalParents(t *testing.T) {
+	dir := t.TempDir()
+	state := filepath.Join(dir, "state")
+	target := filepath.Join(dir, "theme")
+	put(t, target, "old", 0o600)
+	var synced []string
+	stop := errors.New("sync failed")
+	_, err := apply(state, []Write{{target, []byte("new"), "a"}}, func(path string) error {
+		contents(t, target, "old")
+		synced = append(synced, path)
+		if path == filepath.Join(state, "journal") {
+			return stop
+		}
+		return syncDir(path)
+	})
+	if !errors.Is(err, stop) {
+		t.Fatalf("apply = %v; want sync failure", err)
+	}
+	want := []string{dir, state, filepath.Join(state, "journal")}
+	if strings.Join(synced, "|") != strings.Join(want, "|") {
+		t.Fatalf("synced = %v; want %v", synced, want)
+	}
+	contents(t, target, "old")
+}
+
+func TestApplyRestoreSymlink(t *testing.T) {
+	for _, existing := range []bool{true, false} {
+		t.Run(fmt.Sprint(existing), func(t *testing.T) {
+			dir := t.TempDir()
+			state := filepath.Join(dir, "state")
+			referent := filepath.Join(dir, "dotfiles", "theme")
+			if err := os.Mkdir(filepath.Dir(referent), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if existing {
+				put(t, referent, "old", 0o600)
+			}
+			link := filepath.Join(dir, "theme")
+			if err := os.Symlink("dotfiles/theme", link); err != nil {
+				t.Fatal(err)
+			}
+			j, err := Apply(state, []Write{{link, []byte("new"), "a"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if j.Entries[0].Target != link {
+				t.Fatalf("reported target = %s; want %s", j.Entries[0].Target, link)
+			}
+			if target, err := os.Readlink(link); err != nil || target != "dotfiles/theme" {
+				t.Fatalf("link = %q, %v", target, err)
+			}
+			contents(t, referent, "new")
+			wantLink := "dotfiles/theme"
+			if !existing {
+				// Restore uses the journaled referent even if the link changes.
+				if err := os.Remove(link); err != nil {
+					t.Fatal(err)
+				}
+				wantLink = "elsewhere"
+				if err := os.Symlink(wantLink, link); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := Restore(state); err != nil {
+				t.Fatal(err)
+			}
+			if target, err := os.Readlink(link); err != nil || target != wantLink {
+				t.Fatalf("restored link = %q, %v", target, err)
+			}
+			if existing {
+				contents(t, referent, "old")
+			} else if _, err := os.Stat(referent); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("new referent still exists: %v", err)
+			}
+		})
+	}
+}
+
+func TestResumeRestore(t *testing.T) {
+	dir := t.TempDir()
+	state := filepath.Join(dir, "state")
+	a, b, fresh := filepath.Join(dir, "a"), filepath.Join(dir, "b"), filepath.Join(dir, "fresh")
+	put(t, a, "old a", 0o600)
+	put(t, b, "old b", 0o600)
+	if _, err := Apply(state, []Write{{a, []byte("new"), "a"}, {b, []byte("new"), "b"}, {fresh, []byte("new"), "c"}}); err != nil {
+		t.Fatal(err)
+	}
+	put(t, a, "old a", 0o600)
+	if err := os.Remove(fresh); err != nil {
+		t.Fatal(err)
+	}
+	j, err := Restore(state)
+	if err != nil || j.Status != "restored" {
+		t.Fatalf("Restore = %+v, %v", j, err)
+	}
+	contents(t, a, "old a")
+	contents(t, b, "old b")
+	if j.Entries[0].Status != "skipped" || j.Entries[2].Status != "skipped" {
+		t.Fatalf("already restored entries = %+v", j.Entries)
+	}
+}
+
+func TestJournalsSkipMissingJSON(t *testing.T) {
+	state := t.TempDir()
+	j, err := Apply(state, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(state, "journal", "incomplete"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	all, err := journals(state)
+	if err != nil || len(all) != 1 || all[0].ID != j.ID {
+		t.Fatalf("journals = %+v, %v; want %s", all, err, j.ID)
+	}
+}
+
+func TestRestoreSyncsRemoval(t *testing.T) {
+	dir := t.TempDir()
+	state := filepath.Join(dir, "state")
+	target := filepath.Join(dir, "new")
+	if _, err := Apply(state, []Write{{target, []byte("new"), "a"}}); err != nil {
+		t.Fatal(err)
+	}
+	var synced []string
+	stop := errors.New("sync failed")
+	j, err := restore(state, func(path string) error {
+		if _, err := os.Stat(target); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("target must be removed before sync: %v", err)
+		}
+		synced = append(synced, path)
+		return stop
+	})
+	if !errors.Is(err, stop) || len(synced) != 1 || synced[0] != dir {
+		t.Fatalf("restore syncs = %v, %v; want [%s], sync failure", synced, err, dir)
+	}
+	if j.Status == "restored" {
+		t.Fatal("restore marked complete despite failed sync")
+	}
+}
+
+func TestApplyRestoreSpecialMode(t *testing.T) {
+	dir := t.TempDir()
+	state := filepath.Join(dir, "state")
+	target := filepath.Join(dir, "theme")
+	put(t, target, "old", 0o600)
+	// Unix 02640: Go represents setgid with ModeSetgid, not the Unix bit.
+	want := os.FileMode(0o640) | os.ModeSetgid
+	if err := os.Chmod(target, want); err != nil {
+		t.Fatal(err)
+	}
+	checkMode := func(path string) {
+		t.Helper()
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode() & (os.ModePerm | os.ModeSetuid | os.ModeSetgid | os.ModeSticky); got != want {
+			t.Fatalf("mode %s = %v; want %v (02640)", path, got, want)
+		}
+	}
+	checkMode(target)
+	j, err := Apply(state, []Write{{target, []byte("new"), "a"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkMode(target)
+	checkMode(filepath.Join(state, "journal", j.ID, j.Entries[0].Backup))
+	if _, err := Restore(state); err != nil {
+		t.Fatal(err)
+	}
+	checkMode(target)
+	contents(t, target, "old")
 }
