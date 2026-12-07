@@ -49,7 +49,7 @@ docs/progress.md).
 | `generate` | M4b | `gowall generate` |
 | `apply` | M4b | `gowall apply lake.png` |
 | `restore` | M4b | `gowall restore` |
-| `plugin` | M6 | `gowall plugin add`, `gowall plugin update` |
+| `plugin` | M6 | `gowall plugin add` (waybar), `gowall plugin list` |
 | `tui` | M7 | tour, the full walkthrough: open forest.png; Config `↓ ↓ ↓ ↓ ←`; `2` Adjust, `↓` to red, `S S`, `L L`; `3` Palette; `5` Preview, `m`; `4` Templates, `v v` diff; `ctrl+s`; `A`, `y`; then in a shell `gowall apply lake.png`, then `gowall restore` |
 | `tui-tune` | M7 | Adjust: tune red: `2` Adjust, `↓` to red, `S S`, `L L` |
 | `tui-help` | M7 | `?` help popup |
