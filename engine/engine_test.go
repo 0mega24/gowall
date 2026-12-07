@@ -1,0 +1,149 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/0mega24/gowall/v3/config"
+	"github.com/0mega24/gowall/v3/theme"
+)
+
+func TestResolveMode(t *testing.T) {
+	for _, tc := range []struct {
+		configured, override string
+		want                 theme.Mode
+		bad                  bool
+	}{
+		{"auto", "", theme.Dark, false}, {"dark", "", theme.Dark, false}, {"light", "", theme.Light, false}, {"light", "dark", theme.Dark, false}, {"dark", "light", theme.Light, false}, {"auto", "bad", "", true}, {"bad", "", "", true},
+	} {
+		t.Run(tc.configured+"/"+tc.override, func(t *testing.T) {
+			f := config.File{Appearance: config.Appearance{Mode: tc.configured}}
+			got, err := ResolveMode(f, tc.override)
+			if (err != nil) != tc.bad || got != tc.want {
+				t.Fatalf("mode = %q, %v; want %q, bad %v", got, err, tc.want, tc.bad)
+			}
+		})
+	}
+}
+
+func TestPlan(t *testing.T) {
+	dir := t.TempDir()
+	templatesDir := filepath.Join(dir, "templates")
+	if err := os.Mkdir(templatesDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"a", "b"} {
+		source := fmt.Sprintf("{{/* gowall\nname = %q\ntarget = \"$HOME/%s\"\n*/}}\n{{.mode}} {{.image}}", name, name)
+		if err := os.WriteFile(filepath.Join(templatesDir, name+".tmpl"), []byte(source), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(dir, "real"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("real", filepath.Join(dir, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	e := New(filepath.Join(dir, "config.toml"), filepath.Join(dir, "state"), func(string) string { return dir })
+	for _, tc := range []struct {
+		name    string
+		enabled []string
+		targets map[string]string
+		wantErr string
+	}{
+		{"order", []string{"b", "a"}, map[string]string{"b": "$HOME/override"}, ""},
+		{"duplicate", []string{"a", "b"}, map[string]string{"b": "$HOME/a"}, "duplicate target"},
+		{"symlink duplicate", []string{"a", "b"}, map[string]string{"a": "$HOME/real/theme", "b": "$HOME/alias/theme"}, "duplicate target"},
+		{"missing", []string{"missing"}, nil, "missing"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			writes, err := e.Plan(Result{File: config.File{Templates: config.Templates{Enabled: tc.enabled, Targets: tc.targets}}, ImagePath: "/pictures/forest.png"}, theme.Light)
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("Plan = %v; want %s", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(writes) != 2 || writes[0].Template != "b" || writes[0].Target != filepath.Join(dir, "override") || writes[1].Template != "a" || string(writes[0].Data) != "light forest.png" {
+				t.Fatalf("writes = %+v", writes)
+			}
+		})
+	}
+}
+
+func TestGenerateApplyRestore(t *testing.T) {
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, "config.toml")
+	target := filepath.Join(dir, "output")
+	f, err := config.Load("../examples/configs/ansi16.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Templates.Enabled = []string{"a"}
+	if err := config.Save(configPath, f); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "templates"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	source := fmt.Sprintf("{{/* gowall\nname = 'a'\ntarget = %q\n*/}}\n{{.mode}} {{.image}}", target)
+	if err := os.WriteFile(filepath.Join(dir, "templates", "a.tmpl"), []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	state := filepath.Join(dir, "state")
+	e := New(configPath, state, func(string) string { return dir })
+	ctx := context.Background()
+	image := "../docs/demo/wallpapers/forest.png"
+	res, err := e.Generate(ctx, image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ImagePath != image || len(res.Theme.Trace) < 18 {
+		t.Fatalf("result = %+v", res)
+	}
+	report, err := e.Apply(ctx, image, "light", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Mode != theme.Light || len(report.Targets) != 1 || report.Targets[0].Status != "new" {
+		t.Fatalf("report = %+v", report)
+	}
+	if _, err := os.Stat(target); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("dry run target: %v", err)
+	}
+	if _, err := os.Stat(state); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("dry run state: %v", err)
+	}
+	for _, status := range []string{"new", "unchanged", "changed"} {
+		if status == "changed" {
+			if err := os.WriteFile(target, []byte("old"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		report, err = e.Apply(ctx, image, "dark", false)
+		if err != nil || report.Targets[0].Status != status {
+			t.Fatalf("apply = %+v, %v; want %s", report, err, status)
+		}
+	}
+	report, err = e.Restore(ctx)
+	if err != nil || report.Targets[0].Status != "restored" {
+		t.Fatalf("restore = %+v, %v", report, err)
+	}
+	b, err := os.ReadFile(target)
+	if err != nil || string(b) != "old" {
+		t.Fatalf("restored = %q, %v", b, err)
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := e.Restore(canceled); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled restore = %v", err)
+	}
+}
