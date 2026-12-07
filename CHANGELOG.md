@@ -6,6 +6,8 @@ semantic versioning.
 ## [Unreleased]
 
 ### Fixed
+- rofi example: colour names use `bright-black` and so on, because rasi names allow no `_`;
+  rofi 2.1 rejected the old file.
 - TUI save (`ctrl+s`) writes only the values that differ from the `extends` chain, so later
   base changes still flow through.
 - The apply dialog's top-right corner is closed.
