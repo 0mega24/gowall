@@ -111,8 +111,8 @@ fmt-check: ## Fail if any file needs formatting
 	git ls-files -z '*.nix' | xargs -0r $(DEV) $(NIXFMT) --check
 
 .PHONY: typos
-typos: ## Check spelling in code and docs
-	$(DEV) typos
+typos: ## Check spelling in code and docs (not the minified mockup page)
+	$(DEV) typos --exclude docs/tui-mockup.html
 
 .PHONY: lint
 lint: lint-go lint-nix lint-actions ## Run all linters (Go, Nix, GitHub Actions)
