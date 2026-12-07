@@ -158,7 +158,7 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		m.templates = loadTemplates(m)
 	case "ctrl+s":
-		if err := config.Save(m.engine.ConfigPath(), m.File); err != nil {
+		if err := m.engine.SaveConfig(m.File); err != nil {
 			m.status = err.Error()
 			return m, nil
 		}

@@ -44,6 +44,28 @@ func diagnostics(w io.Writer, ds []theme.Diagnostic, verbose bool) error {
 	return nil
 }
 
+// applyDiagnostics keeps apply quiet for wallpaper scripts: without verbose, warnings are one line.
+func applyDiagnostics(w io.Writer, ds []theme.Diagnostic, verbose bool, image string) error {
+	if verbose {
+		return diagnostics(w, ds, true)
+	}
+	n := 0
+	for _, d := range ds {
+		if d.Severity != "info" {
+			n++
+		}
+	}
+	if n == 0 {
+		return nil
+	}
+	noun := "warnings"
+	if n == 1 {
+		noun = "warning"
+	}
+	_, err := fmt.Fprintf(w, "%d %s; gowall generate %s -v lists them\n", n, noun, image)
+	return err
+}
+
 func newGenerate() *cobra.Command {
 	var mode string
 	var asJSON, verbose bool
@@ -160,7 +182,7 @@ func newApply() *cobra.Command {
 		if err := printReport(cmd.OutOrStdout(), report); err != nil {
 			return err
 		}
-		if err := diagnostics(cmd.ErrOrStderr(), report.Diagnostics, verbose); err != nil {
+		if err := applyDiagnostics(cmd.ErrOrStderr(), report.Diagnostics, verbose, args[0]); err != nil {
 			return err
 		}
 		for _, target := range report.Targets {
@@ -173,7 +195,7 @@ func newApply() *cobra.Command {
 		return nil
 	}}
 	modeFlag(cmd, &mode)
-	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Print informational diagnostics")
+	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Print every diagnostic, informational ones too")
 	cmd.Flags().BoolVarP(&dryRun, "dry-run", "n", false, "Show planned writes")
 	return cmd
 }

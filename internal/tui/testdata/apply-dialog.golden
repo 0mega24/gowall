@@ -5,7 +5,7 @@
  stage    setting           value            │ algorithm                        
  extract  algorithm         ‹ kmeans ›       │ How candidate colours are found: 
           candidates              24         │ kmeans, mediancut or octree.     
-          seed  ┌─ apply ─────────────────────────────────────┐                 
+          seed  ┌─ apply ──────────────────────────────────────┐                
           sample│ dark variant from forest.png                 │                
  filter   merge_│                                              │ kept           
  match    extend│ alacritty  alacritty/gowall.toml  changed    │                
