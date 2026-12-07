@@ -1,5 +1,6 @@
 Output docs/demo/tui-help.gif
 Source docs/demo/theme.tape
+Set Height 820 # the TUI needs 24 rows
 
 Hide
 Type "source docs/demo/setup.sh" Enter
