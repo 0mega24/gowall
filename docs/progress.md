@@ -43,3 +43,8 @@ Plan: docs/DESIGN.md, "First milestones".
   neutral roles, warning labels for info, and the missing flag; affected packages and go vet ./...
   pass. go test ./... passes except the two existing appearance tests: the sandbox denies private
   D-Bus socket binds. Lint is left to the orchestrator. No commit; existing changes and GIFs kept.
+
+- 2026-12-06: M6 plugins (brief 0008): GitHub file sources, commit and SHA-256 lock, verified
+  cache, linked config inheritance, offline plugin plans, CLI add/list/update/fetch/remove, and
+  a plugin demo tape. Go vet passed; the full test run passed except socket tests blocked by the
+  sandbox (private D-Bus and httptest servers). No commit.

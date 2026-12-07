@@ -10,6 +10,7 @@ import (
 	_ "image/gif"  // Register GIF decoding for Generate.
 	_ "image/jpeg" // Register JPEG decoding for Generate.
 	_ "image/png"  // Register PNG decoding for Generate.
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/0mega24/gowall/v3/config"
 	"github.com/0mega24/gowall/v3/internal/appearance"
+	"github.com/0mega24/gowall/v3/internal/plugins"
 	"github.com/0mega24/gowall/v3/internal/templates"
 	"github.com/0mega24/gowall/v3/internal/transaction"
 	"github.com/0mega24/gowall/v3/theme"
@@ -45,6 +47,7 @@ func (e *Engine) ResolveMode(ctx context.Context, f config.File, override string
 type Engine struct {
 	configPath string
 	stateDir   string
+	cacheDir   string
 	getenv     func(string) string
 	readScheme func(context.Context) (appearance.Scheme, error)
 }
@@ -54,25 +57,24 @@ type Result struct {
 	ImagePath string
 }
 
-func New(configPath, stateDir string, getenv func(string) string) *Engine {
-	return &Engine{configPath: configPath, stateDir: stateDir, getenv: getenv, readScheme: appearance.Read}
+func New(configPath, stateDir, cacheDir string, getenv func(string) string) *Engine {
+	return &Engine{configPath: configPath, stateDir: stateDir, cacheDir: cacheDir, getenv: getenv, readScheme: appearance.Read}
 }
 
 func (e *Engine) Plan(res Result, mode theme.Mode) ([]transaction.Write, error) {
-	if len(res.File.Templates.Enabled) == 0 {
-		return nil, nil
-	}
-	loaded, err := templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))
-	if err != nil {
-		return nil, err
+	var loaded []templates.Template
+	if len(res.File.Templates.Enabled) > 0 {
+		var err error
+		loaded, err = templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))
+		if err != nil {
+			return nil, err
+		}
 	}
 	byName := make(map[string]templates.Template, len(loaded))
 	for _, t := range loaded {
 		byName[t.Name] = t
 	}
-	targets := make(map[string]string, len(res.File.Templates.Enabled))
-	writes := make([]transaction.Write, 0, len(res.File.Templates.Enabled))
-	data := templates.Data(res.Theme, mode, filepath.Base(res.ImagePath))
+	selected := make([]templates.Template, 0, len(res.File.Templates.Enabled)+len(res.File.Plugins))
 	for _, name := range res.File.Templates.Enabled {
 		t, ok := byName[name]
 		if !ok {
@@ -81,6 +83,49 @@ func (e *Engine) Plan(res Result, mode theme.Mode) ([]transaction.Write, error) 
 		if target, ok := res.File.Templates.Targets[name]; ok {
 			t.Target = target
 		}
+		selected = append(selected, t)
+	}
+	var lock plugins.Lock
+	for _, name := range slices.Sorted(maps.Keys(res.File.Plugins)) {
+		p := res.File.Plugins[name]
+		if !p.Enabled {
+			continue
+		}
+		if p.Target == "" {
+			return nil, fmt.Errorf("plugin %s has no target; set it in the config", name)
+		}
+		if lock.Plugins == nil {
+			var err error
+			lock, err = plugins.ReadLock(filepath.Join(filepath.Dir(e.configPath), "gowall.lock"))
+			if err != nil {
+				return nil, err
+			}
+		}
+		entry, ok := lock.Plugins[name]
+		if !ok || entry.Source != p.Source {
+			return nil, fmt.Errorf("unlocked link; run gowall plugin add %s", p.Source)
+		}
+		body, err := plugins.Cached(e.cacheDir, entry)
+		if err != nil {
+			return nil, err
+		}
+		source, err := plugins.ParseLink(entry.Source)
+		if err != nil {
+			return nil, err
+		}
+		t, err := templates.Parse(source.Path, body)
+		if err != nil {
+			return nil, err
+		}
+		t.Name, t.Target = "plugin:"+name, p.Target
+		selected = append(selected, t)
+	}
+
+	targets := make(map[string]string, len(selected))
+	writes := make([]transaction.Write, 0, len(selected))
+	data := templates.Data(res.Theme, mode, filepath.Base(res.ImagePath))
+	for _, t := range selected {
+		name := t.Name
 		target, err := t.ExpandTarget(e.getenv)
 		if err != nil {
 			return nil, err
@@ -118,15 +163,28 @@ type Report struct {
 	Diagnostics []theme.Diagnostic
 }
 
+// loadConfig resolves linked bases through the lock and the verified cache.
+func (e *Engine) loadConfig() (config.File, error) {
+	lock, err := plugins.ReadLock(filepath.Join(filepath.Dir(e.configPath), "gowall.lock"))
+	if err != nil {
+		return config.File{}, err
+	}
+	f, err := config.LoadWith(e.configPath, plugins.ResolveLink(lock, e.cacheDir))
+	if err != nil {
+		if _, statErr := os.Stat(e.configPath); errors.Is(statErr, os.ErrNotExist) {
+			return config.File{}, fmt.Errorf("no config at %s; run gowall init", e.configPath)
+		}
+		return config.File{}, err
+	}
+	return f, nil
+}
+
 func (e *Engine) Generate(ctx context.Context, imagePath string) (Result, error) {
 	if err := ctx.Err(); err != nil {
 		return Result{}, err
 	}
-	f, err := config.Load(e.configPath)
+	f, err := e.loadConfig()
 	if err != nil {
-		if _, statErr := os.Stat(e.configPath); errors.Is(statErr, os.ErrNotExist) {
-			return Result{}, fmt.Errorf("no config at %s; run gowall init", e.configPath)
-		}
 		return Result{}, err
 	}
 	recipe, err := f.Recipe()
@@ -184,7 +242,7 @@ func (e *Engine) Apply(ctx context.Context, imagePath, override string, dryRun b
 	}
 	// Resolve include hints before the first write, so a read error cannot follow a successful apply.
 	hints := make(map[string]string)
-	if len(writes) > 0 {
+	if len(res.File.Templates.Enabled) > 0 {
 		loaded, err := templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))
 		if err != nil {
 			return report, err
@@ -239,11 +297,8 @@ type Template struct {
 }
 
 func (e *Engine) Templates() ([]Template, error) {
-	f, err := config.Load(e.configPath)
+	f, err := e.loadConfig()
 	if err != nil {
-		if _, statErr := os.Stat(e.configPath); errors.Is(statErr, os.ErrNotExist) {
-			return nil, fmt.Errorf("no config at %s; run gowall init", e.configPath)
-		}
 		return nil, err
 	}
 	loaded, err := templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))

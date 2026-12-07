@@ -15,6 +15,9 @@ semantic versioning.
 - Sync journal parent folders before target changes and target folders after removal.
 
 ### Added
+- Pinned GitHub template and config plugins, a verified offline cache, and
+  `plugin add|list|update|fetch|remove`. Updates show a diff and require `--yes` to move the lock.
+  A linked config cannot set templates, plugins or local extends.
 - Image generation and local template list/render commands, dry-run apply, journaled writes with
   backups, and restore with conflict checks. Added init, generate, apply, and restore demo tapes.
 - Desktop colour-scheme reader through the XDG portal, with support for older portals and errors

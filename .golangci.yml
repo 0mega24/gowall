@@ -58,7 +58,8 @@ linters:
               desc: colour work belongs in theme; the TUI only shows results
         # Only plugin add and update use the network (docs/DESIGN.md, Plugins).
         network:
-          files: ["$all", "!**/internal/plugins/**"]
+          # Tests may fake HTTP; the rule keeps the network out of product code.
+          files: ["$all", "!$test", "!**/internal/plugins/**"]
           deny:
             - pkg: net/http
               desc: only internal/plugins fetches
