@@ -32,9 +32,12 @@ func checkMode(mode string) error {
 	return nil
 }
 
-func diagnostics(w io.Writer, ds []theme.Diagnostic) error {
+func diagnostics(w io.Writer, ds []theme.Diagnostic, verbose bool) error {
 	for _, d := range ds {
-		if _, err := fmt.Fprintf(w, "warn %s %s: %s\n", d.Code, d.Slot, d.Message); err != nil {
+		if d.Severity == "info" && !verbose {
+			continue
+		}
+		if _, err := fmt.Fprintf(w, "%s %s %s: %s\n", d.Severity, d.Code, d.Slot, d.Message); err != nil {
 			return err
 		}
 	}
@@ -43,19 +46,20 @@ func diagnostics(w io.Writer, ds []theme.Diagnostic) error {
 
 func newGenerate() *cobra.Command {
 	var mode string
-	var asJSON bool
+	var asJSON, verbose bool
 	cmd := &cobra.Command{Use: "generate <image>", Short: "Generate desktop colours", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if err := checkMode(mode); err != nil {
 			return err
 		}
-		res, err := currentEngine().Generate(cmd.Context(), args[0])
+		e := currentEngine()
+		res, err := e.Generate(cmd.Context(), args[0])
 		if err != nil {
 			return err
 		}
-		if _, err := engine.ResolveMode(res.File, mode); err != nil {
+		if _, err := e.ResolveMode(cmd.Context(), res.File, mode); err != nil {
 			return err
 		}
-		if err := diagnostics(cmd.ErrOrStderr(), res.Theme.Diagnostics); err != nil {
+		if err := diagnostics(cmd.ErrOrStderr(), res.Theme.Diagnostics, verbose); err != nil {
 			return err
 		}
 		if asJSON {
@@ -64,6 +68,7 @@ func newGenerate() *cobra.Command {
 		return printTheme(cmd.OutOrStdout(), res.Theme)
 	}}
 	modeFlag(cmd, &mode)
+	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Print informational diagnostics")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Print the full theme as JSON")
 	return cmd
 }
@@ -130,7 +135,7 @@ func newTemplate() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		if err := diagnostics(cmd.ErrOrStderr(), ds); err != nil {
+		if err := diagnostics(cmd.ErrOrStderr(), ds, true); err != nil {
 			return err
 		}
 		_, err = cmd.OutOrStdout().Write(data)
@@ -143,7 +148,7 @@ func newTemplate() *cobra.Command {
 
 func newApply() *cobra.Command {
 	var mode string
-	var dryRun bool
+	var dryRun, verbose bool
 	cmd := &cobra.Command{Use: "apply <image>", Short: "Apply generated templates", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if err := checkMode(mode); err != nil {
 			return err
@@ -155,7 +160,7 @@ func newApply() *cobra.Command {
 		if err := printReport(cmd.OutOrStdout(), report); err != nil {
 			return err
 		}
-		if err := diagnostics(cmd.ErrOrStderr(), report.Diagnostics); err != nil {
+		if err := diagnostics(cmd.ErrOrStderr(), report.Diagnostics, verbose); err != nil {
 			return err
 		}
 		for _, target := range report.Targets {
@@ -168,6 +173,7 @@ func newApply() *cobra.Command {
 		return nil
 	}}
 	modeFlag(cmd, &mode)
+	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Print informational diagnostics")
 	cmd.Flags().BoolVarP(&dryRun, "dry-run", "n", false, "Show planned writes")
 	return cmd
 }

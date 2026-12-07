@@ -30,8 +30,9 @@ min_distinct = 0.05 # Minimum distance between output colours.
 
 [slots.black]
 reference = "#282a2e" # Colour character for this slot.
+lock_lightness = 0.285 # Neutral slots keep their dark or light role; the image gives only the tint.
 # strength is absent: use pairing.strength.
-# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# lock_chroma and lock_hue are absent: no chroma or hue locks.
 # pin is absent: no exact output override.
 adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
 
@@ -79,8 +80,9 @@ adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
 
 [slots.white]
 reference = "#c5c8c6" # Colour character for this slot.
+lock_lightness = 0.830 # Neutral slots keep their dark or light role; the image gives only the tint.
 # strength is absent: use pairing.strength.
-# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# lock_chroma and lock_hue are absent: no chroma or hue locks.
 # pin is absent: no exact output override.
 adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
 
@@ -142,15 +144,17 @@ adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
 
 [slots.background]
 reference = "#1d1f21" # Colour character for this slot.
+lock_lightness = 0.238 # Neutral slots keep their dark or light role; the image gives only the tint.
 # strength is absent: use pairing.strength.
-# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# lock_chroma and lock_hue are absent: no chroma or hue locks.
 # pin is absent: no exact output override.
 adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
 
 [slots.foreground]
 reference = "#e0e0e0" # Colour character for this slot.
+lock_lightness = 0.907 # Neutral slots keep their dark or light role; the image gives only the tint.
 # strength is absent: use pairing.strength.
-# lock_lightness, lock_chroma and lock_hue are absent: no component locks.
+# lock_chroma and lock_hue are absent: no chroma or hue locks.
 # pin is absent: no exact output override.
 adjust = { lightness = 0.0, chroma = 0.0, hue = 0.0 } # Per-slot OKLCH tuning.
 
