@@ -2,6 +2,9 @@ mkdir config/gowall
 cp $EXAMPLES/configs/ansi16.toml config/gowall/config.toml
 exec gowall apply -n $WALLPAPER --mode dark
 ! stderr '^info '
+! stderr '^warn '
+stderr '^[1-9][0-9]* warnings?; gowall generate .*forest.png -v lists them$'
+exec gowall generate $WALLPAPER --mode dark
 stderr '^warn far-match '
 ! stderr '^warn contrast-adjusted '
 ! stderr '^warn hue-guard '
