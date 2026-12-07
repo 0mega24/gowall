@@ -56,6 +56,18 @@ func key(s string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyUp}
 	case "down":
 		return tea.KeyPressMsg{Code: tea.KeyDown}
+	case "left":
+		return tea.KeyPressMsg{Code: tea.KeyLeft}
+	case "right":
+		return tea.KeyPressMsg{Code: tea.KeyRight}
+	case "enter":
+		return tea.KeyPressMsg{Code: tea.KeyEnter}
+	case "space":
+		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
+	case "backspace":
+		return tea.KeyPressMsg{Code: tea.KeyBackspace}
+	case "ctrl+s":
+		return tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}
 	}
 	return tea.KeyPressMsg{Code: []rune(s)[0], Text: s}
 }
@@ -77,23 +89,33 @@ func checkFrame(t *testing.T, m Model, w, h int) string {
 
 func TestFrames(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		keys []string
-		w, h int
+		name     string
+		keys     []string
+		w, h     int
+		workshop bool
 	}{
-		{"config", nil, 80, 24},
-		{"palette", []string{"3"}, 80, 24},
-		{"preview-dark", []string{"5"}, 80, 24},
-		{"preview-light", []string{"5", "m"}, 80, 24},
-		{"help-config", []string{"?"}, 80, 24},
-		{"help-palette", []string{"3", "?"}, 80, 24},
-		{"small", nil, 56, 16},
+		{"config", nil, 80, 24, false},
+		{"palette", []string{"3"}, 80, 24, false},
+		{"preview-dark", []string{"5"}, 80, 24, false},
+		{"preview-light", []string{"5", "m"}, 80, 24, false},
+		{"help-config", []string{"?"}, 80, 24, false},
+		{"help-palette", []string{"3", "?"}, 80, 24, false},
+		{"small", nil, 56, 16, false},
+		{"adjust-red", []string{"2", "down", "S", "S", "L", "L"}, 80, 24, false},
+		{"dirty", []string{"down", "down", "down", "down", "left"}, 80, 24, false},
+		{"quit-warning", []string{"down", "down", "down", "down", "left", "q"}, 80, 24, false},
+		{"config-input", []string{"down", "down", "down", "down", "enter", "0", ".", "0", "3"}, 80, 24, false},
+		{"templates", []string{"4"}, 80, 24, true},
+		{"templates-diff", []string{"4", "v", "v"}, 80, 24, true},
+		{"apply-dialog", []string{"A"}, 80, 24, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := testModel(t)
-			for _, k := range tc.keys {
-				m = send(m, key(k))
+			if tc.workshop {
+				m, _ = workshop(t)
+				diskFromLight(t, m)
 			}
+			m = press(m, tc.keys...)
 			m = send(m, tea.WindowSizeMsg{Width: tc.w, Height: tc.h})
 			got := checkFrame(t, m, tc.w, tc.h)
 			path := filepath.Join("testdata", tc.name+".golden")
