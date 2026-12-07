@@ -24,5 +24,5 @@ _If applicable, include before/after output or benchmark results._
 
 ## Checklist
 
-- [ ] `make test` passes
-- [ ] `make lint` passes
+- [ ] `make check` passes
+- [ ] CHANGELOG.md `## [Unreleased]` lists any user-visible change

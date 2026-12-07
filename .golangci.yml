@@ -6,94 +6,94 @@ run:
 linters:
   default: none
   enable:
-    # Correctness
     - govet
-    - errcheck
     - staticcheck
+    - errcheck
+    - errorlint
+    - revive
+    - gosec
+    - modernize
     - ineffassign
     - unused
-    - exhaustive
-    - unconvert
-    - nakedret
-    # Security
-    - gosec
-    # Style / readability
-    - revive
-    - gocritic
+    - depguard
+    - nolintlint
     - misspell
-    - godot
-    - whitespace
-    # Performance
-    - prealloc
-
-  exclusions:
-    rules:
-      # Test files get a looser pass on style rules.
-      - path: _test\.go
-        linters:
-          - gocritic
-          - revive
-          - gosec
-
+    - unconvert
+    - usestdlibvars
+    - gocritic
+    - bodyclose
+    - testifylint
   settings:
-    staticcheck:
-      # Enable all check suites: SA (bugs), S (simplifications), ST (style), QF (quickfixes).
-      checks: ["all"]
-
-    exhaustive:
-      # A default branch does not satisfy exhaustiveness; all enum values must be explicit.
-      default-signifies-exhaustive: false
-
-    nakedret:
-      # Flag naked returns in functions longer than 5 lines.
-      max-func-lines: 5
-
-    gosec:
-      excludes:
-        # G115: integer overflow on conversion. Safe here because color channel
-        # values are bounded to [0, 255] before conversion to uint8.
-        - G115
-
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
     revive:
+      enable-default-rules: true
       rules:
+        # A name like Generate or Apply says enough; a forced doc comment only repeats it.
         - name: exported
-        - name: var-naming
-        - name: error-strings
-        - name: if-return
-        - name: increment-decrement
-        - name: range
-        - name: receiver-naming
-        - name: unexported-return
-        - name: indent-error-flow
-        - name: errorf
-        - name: empty-block
-        - name: superfluous-else
-
-    gocritic:
-      enabled-tags:
-        - diagnostic
-        - performance
-      disabled-checks:
-        # Color structs are small value types intentionally passed by value.
-        - hugeParam
-        # commentedOutCode fires on descriptive test labels which are not
-        # commented-out code; disable globally rather than fighting path exclusions.
-        - commentedOutCode
-
-    godot:
-      # Only require periods on declaration-level doc comments (not inline const labels).
-      scope: declarations
-
-    misspell:
-      locale: US
+          disabled: true
+    depguard:
+      rules:
+        # Generation is a pure function: image and recipe in, theme out (docs/DESIGN.md).
+        theme:
+          files: ["**/theme/**"]
+          deny:
+            - pkg: os
+              desc: theme does no I/O; engine loads files and passes data in
+            - pkg: os/exec
+              desc: theme does no I/O
+            - pkg: net
+              desc: theme does no I/O
+            - pkg: github.com/0mega24/gowall/v3/engine
+            - pkg: github.com/0mega24/gowall/v3/internal/cli
+            - pkg: github.com/0mega24/gowall/v3/internal/tui
+        # The front ends go through engine, so a script can do all that the TUI can.
+        tui:
+          files: ["**/internal/tui/**"]
+          deny:
+            - pkg: github.com/0mega24/gowall/v3/internal/cli
+            - pkg: github.com/0mega24/golor/v2
+              desc: colour work belongs in theme; the TUI only shows results
+        # Only plugin add and update use the network (docs/DESIGN.md, Plugins).
+        network:
+          # Tests may fake HTTP; the rule keeps the network out of product code.
+          files: ["$all", "!$test", "!**/internal/plugins/**"]
+          deny:
+            - pkg: net/http
+              desc: only internal/plugins fetches
+        banned:
+          files: ["$all"]
+          deny:
+            - pkg: io/ioutil
+              desc: use io and os
+            - pkg: github.com/pkg/errors
+              desc: use errors and fmt.Errorf with %w
+            - pkg: github.com/BurntSushi/toml
+              desc: use github.com/pelletier/go-toml/v2 (docs/decisions/0001)
+            - pkg: github.com/charmbracelet/bubbletea
+              desc: use charm.land/bubbletea/v2
+            - pkg: github.com/charmbracelet/lipgloss
+              desc: use charm.land/lipgloss/v2
+            - pkg: github.com/charmbracelet/bubbles
+              desc: use charm.land/bubbles/v2
+  exclusions:
+    generated: lax
+    rules:
+      # Tests run git and the CLI with variable arguments on purpose.
+      - path: _test\.go
+        linters: [gosec]
 
 formatters:
   enable:
     - gofumpt
+    - gci
   settings:
-    gofumpt:
-      extra-rules: true
-
-issues:
-  max-issues-per-linter: 0
-  max-same-issues: 0
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule
+  exclusions:
+    generated: lax

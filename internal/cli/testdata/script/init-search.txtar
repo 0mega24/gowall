@@ -1,0 +1,21 @@
+# The first system data directory supplies examples when the user directory is absent.
+mkdir first/gowall/examples/configs
+mkdir second/gowall/examples/configs
+cp $EXAMPLES/configs/xterm.toml first/gowall/examples/configs/ansi16.toml
+cp $EXAMPLES/configs/ansi16.toml second/gowall/examples/configs/ansi16.toml
+env XDG_DATA_DIRS=$WORK/first:$WORK/second
+exec gowall init
+grep -count=1 '\A# from example ansi16\n# Classic xterm references\.' config/gowall/config.toml
+rm config/gowall/config.toml
+# XDG_DATA_HOME takes precedence over system paths.
+mkdir data/gowall/examples/configs
+cp $EXAMPLES/configs/ansi16.toml data/gowall/examples/configs/ansi16.toml
+exec gowall init
+grep -count=1 '\A# from example ansi16\n# Muted ANSI references\.' config/gowall/config.toml
+rm config/gowall/config.toml
+# An unset XDG_DATA_HOME uses HOME/.local/share.
+env XDG_DATA_HOME=
+mkdir home/.local/share/gowall/examples/configs
+cp $EXAMPLES/configs/ansi16.toml home/.local/share/gowall/examples/configs/ansi16.toml
+exec gowall init
+grep -count=1 '\A# from example ansi16\n# Muted ANSI references\.' config/gowall/config.toml

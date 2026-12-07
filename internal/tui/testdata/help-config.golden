@@ -1,0 +1,24 @@
+ 1 Config  2 Adjust  3 Palette  4 Templates  5 Preview   forest.png · dark      
+ out                                   bg    fg                                 
+ extract › filter › match › pull › blanket › per-slot › relate › context › pin  
+────────────────────────────────────────────────────────────────────────────────
+ stage    setting           value            │ algorithm                        
+ extract  ┌─ keys · Config ──────────────────────── ? or esc closes ─┐re found: 
+          │ move                                                     │tree.     
+          │  tab  shift+tab  next or previous tab                    │          
+          │  1 … 5           jump to a tab                           │          
+ filter   │  ↑ ↓   j k       move in the list                        │          
+ match    │ this tab                                                 │          
+ pull     │  ← →             step the selected value                 │          
+          │  enter           type a value, then enter or esc         │          
+ blanket  │  o               open another image                      │          
+          │ anywhere                                                 │          
+          │  ctrl+s          save config (old one kept as .bak)      │          
+ relate   │  A               review and apply                        │          
+          │  q               quit; twice if unsaved                  │          
+          └──────────────────────────────────────────────────────────┘          
+ context  fg contrast            4.5         │                                  
+   ↓ 3 more                                  │                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+ ↑↓ setting  ←→ change  enter type  o image  ctrl+s save  A apply  ? keys       

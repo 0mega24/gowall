@@ -14,4 +14,4 @@ You can expect an acknowledgement within 48 hours and a resolution timeline with
 
 ## Scope
 
-gowall reads image files from disk, writes config files to user directories, and reads environment variables and wallpaper manager state to detect the current wallpaper. Security issues are most likely to involve path traversal or unsafe file writes when processing untrusted image paths or template output paths. These are treated as bugs with high priority.
+gowall reads image files from disk, renders templates into files in user directories (with backups and a journal), and fetches plugin templates and configs from GitHub when you run `gowall plugin add` or `gowall plugin update`. Security issues are most likely to involve path traversal or unsafe file writes through template targets, plugin content that escapes its declared target, a lock file that fails to stop changed plugin content, or decoding of untrusted images. These are treated as bugs with high priority.

@@ -1,0 +1,24 @@
+ 1 Config  2 Adjust  3 Palette  4 Templates  5 Preview   forest.png · dark ●    
+ out                                   bg    fg                                 
+ extract › filter › match › pull › blanket › per-slot › relate › context › pin  
+────────────────────────────────────────────────────────────────────────────────
+   slot          ref img out  1-16/18│ red   strength 0.60                      
+  black                              │ reference    #c87b7b                     
+▸ red                       displaced│ image #14    #af606f  ΔE 0.083           
+  green                              │                                          
+  yellow                             │ stage     colour     L     C       H     
+  blue                      displaced│ match        #af606f 0.58 0.103    9     
+  magenta                   displaced│ pull         #b7686e 0.61 0.101   16     
+  cyan                      displaced│ blanket      #b7686e 0.61 0.101   16     
+  white                     displaced│ per-slot     #be6e74 0.63 0.102   16     
+  bright_black              contrast │ relate       #be6e74 0.63 0.102   16     
+  bright_red                         │ context      #be6e74 0.63 0.102   16     
+  bright_green                       │ pin       none                           
+  bright_yellow                      │ adjust    L+0.02 C+0.00 H+0              
+  bright_blue                        │ match: nearest candidate assigned to anot
+  bright_magenta                     │                                          
+  bright_cyan                        │                                          
+  bright_white                       │                                          
+────────────────────────────────────────────────────────────────────────────────
+ 1 warning · candidate is far from reference                                    
+ ↑↓ slot  l/L c/C h/H tune  s/S strength  r ref  p pin  x reset  ? keys         

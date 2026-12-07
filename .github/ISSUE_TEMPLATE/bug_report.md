@@ -24,6 +24,6 @@ labels: bug
 
 ## Environment
 
-- Go version:
-- gowall version / commit:
-- OS:
+- gowall version (`gowall version`):
+- Installed from (deb, rpm, pacman, Nix, source):
+- OS and desktop:
