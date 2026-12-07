@@ -168,31 +168,33 @@ func loadTables(name string, data []byte, dir, id string, chain []string, resolv
 	if f.Extends == "" {
 		return child, nil
 	}
-	var base map[string]any
-	var err error
-	switch {
-	case linkedBase:
-		if resolve == nil {
-			return nil, fmt.Errorf("%s: extends by link needs plugins (not yet supported)", name)
-		}
-		var linked []byte
-		linked, err = resolve(f.Extends)
-		if err != nil {
-			return nil, fmt.Errorf("%s: extends: %w", name, err)
-		}
-		base, err = loadTables(f.Extends, linked, "", f.Extends, chain, resolve)
-	case strings.HasPrefix(strings.ToLower(f.Extends), "http://"):
-		return nil, fmt.Errorf("%s: extends by link needs plugins (not yet supported)", name)
-	case filepath.IsAbs(f.Extends):
-		base, err = loadFile(f.Extends, chain, resolve)
-	default:
-		base, err = loadFile(filepath.Join(dir, f.Extends), chain, resolve)
-	}
+	base, err := loadBase(name, f.Extends, dir, chain, resolve)
 	if err != nil {
 		return nil, err
 	}
 	overlay(base, child)
 	return base, nil
+}
+
+// loadBase loads the chain that name extends; dir is the folder of name.
+func loadBase(name, extends, dir string, chain []string, resolve func(string) ([]byte, error)) (map[string]any, error) {
+	switch {
+	case strings.HasPrefix(strings.ToLower(extends), "https://"):
+		if resolve == nil {
+			return nil, fmt.Errorf("%s: extends by link needs plugins (not yet supported)", name)
+		}
+		linked, err := resolve(extends)
+		if err != nil {
+			return nil, fmt.Errorf("%s: extends: %w", name, err)
+		}
+		return loadTables(extends, linked, "", extends, chain, resolve)
+	case strings.HasPrefix(strings.ToLower(extends), "http://"):
+		return nil, fmt.Errorf("%s: extends by link needs plugins (not yet supported)", name)
+	case filepath.IsAbs(extends):
+		return loadFile(extends, chain, resolve)
+	default:
+		return loadFile(filepath.Join(dir, extends), chain, resolve)
+	}
 }
 
 func overlay(base, child map[string]any) {

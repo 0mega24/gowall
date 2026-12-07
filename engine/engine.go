@@ -179,6 +179,15 @@ func (e *Engine) LoadConfig() (config.File, error) {
 	return f, nil
 }
 
+// SaveConfig writes f over the config file and keeps the values its bases give out of it.
+func (e *Engine) SaveConfig(f config.File) error {
+	lock, err := plugins.ReadLock(filepath.Join(filepath.Dir(e.configPath), "gowall.lock"))
+	if err != nil {
+		return err
+	}
+	return config.SaveOverlay(e.configPath, f, plugins.ResolveLink(lock, e.cacheDir))
+}
+
 func DecodeImage(path string) (image.Image, error) {
 	file, err := os.Open(path) //nolint:gosec // The caller selects the wallpaper to decode.
 	if err != nil {
