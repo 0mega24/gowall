@@ -24,3 +24,7 @@ Plan: docs/DESIGN.md, "First milestones".
 - 2026-12-06: M4a templates (branch `templates`): `internal/templates` (TOML header, loading,
   named-key rendering) and eight example templates: alacritty, foot, ghostty, gtk, kitty, rofi,
   shell, waybar.
+
+- 2026-12-06: M4b engine apply/restore: image generation, local template plans, journaled atomic
+  writes and conflict checks, CLI commands and exit codes, and four demo tapes. Offline
+  `go test ./...` and `go vet ./...` pass with the installed Nix Go toolchain.
