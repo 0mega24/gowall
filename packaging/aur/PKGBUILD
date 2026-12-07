@@ -9,8 +9,7 @@ license=('Apache-2.0')
 depends=('glibc')
 makedepends=('go')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-# shortcut: SKIP until the v3.0.0 tag exists; run updpkgsums on the tag tarball before the AUR push.
-sha256sums=('SKIP')
+sha256sums=('7044fe94b4466c33373d3e185395d4a3c43b9c7f5554986ce3c6dc7ad396790d')
 
 build() {
   cd "$pkgname-$pkgver"
