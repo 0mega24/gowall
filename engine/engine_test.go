@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -101,15 +104,18 @@ func TestGenerateApplyRestore(t *testing.T) {
 	state := filepath.Join(dir, "state")
 	e := New(configPath, state, func(string) string { return dir })
 	ctx := context.Background()
-	image := "../docs/demo/wallpapers/forest.png"
-	res, err := e.Generate(ctx, image)
+	wallpaper := filepath.Join(dir, "forest.png")
+	if err := writeWallpaper(wallpaper); err != nil {
+		t.Fatal(err)
+	}
+	res, err := e.Generate(ctx, wallpaper)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.ImagePath != image || len(res.Theme.Trace) < 18 {
+	if res.ImagePath != wallpaper || len(res.Theme.Trace) < 18 {
 		t.Fatalf("result = %+v", res)
 	}
-	report, err := e.Apply(ctx, image, "light", true)
+	report, err := e.Apply(ctx, wallpaper, "light", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +134,7 @@ func TestGenerateApplyRestore(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		report, err = e.Apply(ctx, image, "dark", false)
+		report, err = e.Apply(ctx, wallpaper, "dark", false)
 		if err != nil || report.Targets[0].Status != status {
 			t.Fatalf("apply = %+v, %v; want %s", report, err, status)
 		}
@@ -146,4 +152,30 @@ func TestGenerateApplyRestore(t *testing.T) {
 	if _, err := e.Restore(canceled); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled restore = %v", err)
 	}
+}
+
+// writeWallpaper writes a small striped PNG, so the test needs no files outside the package
+// (the Nix build copies only the Go sources).
+func writeWallpaper(path string) error {
+	stripes := []color.NRGBA{
+		{0x2d, 0x5a, 0x2e, 255},
+		{0x6e, 0x4e, 0x2e, 255},
+		{0x1f, 0x6f, 0x8b, 255},
+		{0xdf, 0x6d, 0x35, 255},
+		{0x9c, 0x39, 0x34, 255},
+		{0xc9, 0xee, 0xf0, 255},
+		{0x26, 0x10, 0x24, 255},
+		{0xb8, 0x86, 0x2e, 255},
+	}
+	img := image.NewNRGBA(image.Rect(0, 0, 64, 32))
+	for y := range 32 {
+		for x := range 64 {
+			img.SetNRGBA(x, y, stripes[x*len(stripes)/64])
+		}
+	}
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	return errors.Join(png.Encode(f, img), f.Close())
 }
