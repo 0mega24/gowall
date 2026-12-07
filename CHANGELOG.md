@@ -6,6 +6,8 @@ semantic versioning.
 ## [Unreleased]
 
 ### Fixed
+- TUI: backgrounds stay filled after coloured text (help popup, Preview panes), the light
+  "black bg" sample is readable, and the status line counts only warnings.
 - Keep example neutral slots dark or light with reference lightness locks.
 - Follow the desktop colour scheme in auto mode, with a one-second portal deadline and dark fallback.
 - Enable the templates selected by `gowall init --templates` in the copied config.
@@ -15,6 +17,12 @@ semantic versioning.
 - Sync journal parent folders before target changes and target folders after removal.
 
 ### Added
+- The workshop edits: Config values step with ← → or take a typed value; the Adjust tab tunes
+  each slot (lightness, chroma, hue, strength, pin, reference) with its per-stage trace; the
+  Templates tab toggles templates and shows the rendered file, its source, or a diff against the
+  file on disk. `ctrl+s` saves the config, `A` reviews and applies, `o` opens another image, and
+  `q` asks once when changes are unsaved. Engine API: `ApplyResult`, `TemplatesOf`, `ConfigPath`;
+  theme API: `Color.OKLCH`.
 - Pinned GitHub template and config plugins, a verified offline cache, and
   `plugin add|list|update|fetch|remove`. Updates show a diff and require `--yes` to move the lock.
   A linked config cannot set templates, plugins or local extends.

@@ -49,6 +49,7 @@ func newTUI() *cobra.Command {
 				return err
 			}
 			model := tui.New(e, f, img, path, os.Getenv("NO_COLOR") != "")
+			model.Examples, _ = examplesDir() // only labels templates; none found means none are examples
 			_, err = tea.NewProgram(model, tea.WithContext(cmd.Context()), tea.WithInput(cmd.InOrStdin()), tea.WithOutput(cmd.OutOrStdout())).Run()
 			return err
 		},
