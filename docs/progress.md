@@ -25,13 +25,10 @@ Plan: docs/DESIGN.md, "First milestones".
   named-key rendering) and eight example templates: alacritty, foot, ghostty, gtk, kitty, rofi,
   shell, waybar.
 
-- 2026-12-06: M4b engine apply/restore: image generation, local template plans, journaled atomic
-  writes and conflict checks, CLI commands and exit codes, and four demo tapes. Offline
-  `go test ./...` and `go vet ./...` pass with the installed Nix Go toolchain.
+- 2026-12-06: M4b engine (branch `engine`): `engine` (generate, plan, apply, restore),
+  `internal/transaction` (backups, atomic writes, journal, conflict-aware restore, symlink-safe),
+  CLI generate, template list/render, apply, restore with exit codes 0-4, four demo tapes. A Codex
+  review found four high and three medium issues; all fixed with tests.
 
-- 2026-12-06: Fixed engine/transaction review findings H1-H4 and M5/M6/M8 with failing
-  regression tests first; offline Go 1.27.4 package checks, full tests, and vet pass.
-
-- 2026-12-06: M4 appearance: portal colour-scheme reader, legacy Read fallback, parser and private
-  bus tests. Parser and no-bus tests and go vet pass; sandbox socket restrictions block portal
-  integration. Installed golangci-lint targets Go 1.26 and cannot lint this Go 1.27 module.
+- 2026-12-06: M5 appearance (branch `appearance`): `internal/appearance` reads the portal
+  color-scheme (ReadOne, then Read). Tests run a private dbus-daemon; the engine wiring is next.
