@@ -118,37 +118,64 @@ type Report struct {
 	Diagnostics []theme.Diagnostic
 }
 
-func (e *Engine) Generate(ctx context.Context, imagePath string) (Result, error) {
-	if err := ctx.Err(); err != nil {
-		return Result{}, err
-	}
+func (e *Engine) LoadConfig() (config.File, error) {
 	f, err := config.Load(e.configPath)
 	if err != nil {
 		if _, statErr := os.Stat(e.configPath); errors.Is(statErr, os.ErrNotExist) {
-			return Result{}, fmt.Errorf("no config at %s; run gowall init", e.configPath)
+			return config.File{}, fmt.Errorf("no config at %s; run gowall init", e.configPath)
 		}
+		return config.File{}, err
+	}
+	return f, nil
+}
+
+func DecodeImage(path string) (image.Image, error) {
+	file, err := os.Open(path) //nolint:gosec // The caller selects the wallpaper to decode.
+	if err != nil {
+		return nil, err
+	}
+	img, _, decodeErr := image.Decode(file)
+	if err := errors.Join(decodeErr, file.Close()); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return img, nil
+}
+
+func (e *Engine) GenerateFrom(ctx context.Context, f config.File, img image.Image, path string) (Result, error) {
+	if err := ctx.Err(); err != nil {
 		return Result{}, err
 	}
 	recipe, err := f.Recipe()
 	if err != nil {
 		return Result{}, fmt.Errorf("%s: %w", e.configPath, err)
 	}
-	file, err := os.Open(imagePath) //nolint:gosec // The caller selects the wallpaper to decode.
-	if err != nil {
-		return Result{}, err
-	}
-	img, _, decodeErr := image.Decode(file)
-	if err := errors.Join(decodeErr, file.Close()); err != nil {
-		return Result{}, fmt.Errorf("%s: %w", imagePath, err)
-	}
 	th, err := theme.Generate(ctx, img, recipe)
 	if err != nil {
 		return Result{}, err
 	}
-	return Result{File: f, Theme: th, ImagePath: imagePath}, nil
+	return Result{File: f, Theme: th, ImagePath: path}, nil
+}
+
+func (e *Engine) Generate(ctx context.Context, imagePath string) (Result, error) {
+	if err := ctx.Err(); err != nil {
+		return Result{}, err
+	}
+	f, err := e.LoadConfig()
+	if err != nil {
+		return Result{}, err
+	}
+	img, err := DecodeImage(imagePath)
+	if err != nil {
+		return Result{}, err
+	}
+	return e.GenerateFrom(ctx, f, img, imagePath)
 }
 
 func (e *Engine) Apply(ctx context.Context, imagePath, override string, dryRun bool) (Report, error) {
+	absolute, err := filepath.Abs(imagePath)
+	if err != nil {
+		return Report{}, err
+	}
 	res, err := e.Generate(ctx, imagePath)
 	if err != nil {
 		return Report{}, err
@@ -205,6 +232,9 @@ func (e *Engine) Apply(ctx context.Context, imagePath, override string, dryRun b
 		if report.Targets[i].Status == "new" {
 			report.Targets[i].Include = hints[report.Targets[i].Template]
 		}
+	}
+	if err := transaction.SaveLastImage(e.stateDir, absolute); err != nil {
+		return report, fmt.Errorf("save last image: %w", err)
 	}
 	return report, nil
 }

@@ -43,3 +43,9 @@ Plan: docs/DESIGN.md, "First milestones".
   neutral roles, warning labels for info, and the missing flag; affected packages and go vet ./...
   pass. go test ./... passes except the two existing appearance tests: the sandbox denies private
   D-Bus socket binds. Lint is left to the orchestrator. No commit; existing changes and GIFs kept.
+
+- 2026-12-06: M6a TUI frame (brief 0010, branch `tui`): fixed workshop frame, read-only Config,
+  Palette and Preview, per-tab help, small-terminal screen, and saved-image startup. Generation
+  commands reuse the decoded image and ignore stale results. Added seven golden frames and a
+  help demo tape. Vet passed; all changed packages passed tests. The full test run hit the sandbox Unix-socket
+  restriction in the existing appearance tests. Changes remain uncommitted for the orchestrator.

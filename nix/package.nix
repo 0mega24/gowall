@@ -28,7 +28,7 @@ buildGoLatestModule (finalAttrs: {
   };
 
   # Run `make nix-vendor-hash` after a go.mod change.
-  vendorHash = "sha256-oJiYif7lxS5grcyxQJETdAoCBPiJGNeoQQKgOC7jKT4=";
+  vendorHash = "sha256-iaBYAqsh38LUPZJdtnmcp/x/B0h8uqXfHtk1MPKoEFE=";
 
   env.CGO_ENABLED = 0;
 
