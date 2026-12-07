@@ -62,8 +62,8 @@ Module `github.com/0mega24/gowall/v3`. Imports go one way: `internal/cli` and `i
 | `internal/cli` | cobra commands, flags, exit codes, text and JSON reports | contain colour logic |
 | `internal/tui` | Bubble Tea v2 model and the five tabs | call golor or write files directly |
 
-`engine.New` takes the config path and state folder as arguments. Every operation that can block
-takes a `context.Context` first.
+`engine.New` takes the config path, state folder and cache folder as arguments. Every operation
+that can block takes a `context.Context` first.
 
 ## The pipeline: nine fixed stages
 
@@ -141,16 +141,19 @@ enabled = true
 
 - Plugins are data (templates and TOML), never code. Template helpers have no file, environment
   or process access.
-- Only `gowall plugin add` and `gowall plugin update` use the network. `apply`, `generate` and the
-  TUI read the cache, so the wallpaper script works offline.
+- Only `gowall plugin add`, `gowall plugin update` and `gowall plugin fetch` use the network.
+  `apply`, `generate` and the TUI read the cache, so the wallpaper script works offline.
 - `gowall.lock` next to the config pins the commit and sha256 of every source; a branch link is
   resolved when added. A mismatch stops gowall. The cache (`$XDG_CACHE_HOME/gowall/plugins`) can
   be rebuilt from the lock.
 - The target comes from the user's config. The first apply that writes a new plugin target lists
   it in the apply dialog. `update` shows a diff before the lock moves.
-- A link to a GitHub folder is a pack: each `*.tmpl` becomes a template, a `config.toml` can be
-  extended.
-- Commands: `gowall plugin add <link> [--name n]`, `list`, `update [n]`, `remove n`.
+- A linked config may not set `[templates]`, `[plugins]` or a local `extends` (only another
+  locked link). `[plugins]` is allowed only in the root config, so targets come from the user's
+  files and `plugin remove` edits the file that holds the entry.
+- Folder links (packs) are planned. For now, add each file with a GitHub blob link.
+- Commands: `gowall plugin add <link> [--name n] [--target path]`, `list`,
+  `update [n] [--yes]`, `fetch`, `remove n`.
 
 ## Apply and restore
 

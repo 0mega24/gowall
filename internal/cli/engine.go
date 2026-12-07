@@ -17,8 +17,8 @@ import (
 )
 
 func currentEngine() *engine.Engine {
-	_, _, state := config.Dirs(os.Getenv)
-	return engine.New(configPath(), state, os.Getenv)
+	_, cache, state := config.Dirs(os.Getenv)
+	return engine.New(configPath(), state, cache, os.Getenv)
 }
 
 func modeFlag(cmd *cobra.Command, mode *string) {

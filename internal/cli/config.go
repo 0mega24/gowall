@@ -28,7 +28,7 @@ func newConfig() *cobra.Command {
 		Use: "check", Short: "Validate and print the effective config", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			path := configPath()
-			f, err := config.Load(path)
+			f, err := loadConfig()
 			if err != nil {
 				// A missing base in an existing config is an inheritance error, not an init request.
 				if errors.Is(err, os.ErrNotExist) {

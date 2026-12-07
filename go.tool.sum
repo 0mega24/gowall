@@ -1,5 +1,7 @@
 github.com/0mega24/golor/v2 v2.1.0 h1:UISMAzhCdy2uQM6X/Lmv5OokM3kKcWcmlJRHXVdnjRI=
 github.com/0mega24/golor/v2 v2.1.0/go.mod h1:YTXDS34UPWR+br3OyB1Dzx7azkWDdrpYbZ9snFYmHQk=
+github.com/aymanbagabas/go-udiff v0.4.2 h1:2TKp3Wz8khD9K1GB7cqrkvu20OTNxgRvjn3Cm/bX3Ns=
+github.com/aymanbagabas/go-udiff v0.4.2/go.mod h1:0L9PGwj20lrtmEMeyw4WKJ/TMyDtvAoK9bf2u/mNo3w=
 github.com/bitfield/gotestdox v0.2.2 h1:x6RcPAbBbErKLnapz1QeAlf3ospg8efBsedU93CDsnE=
 github.com/bitfield/gotestdox v0.2.2/go.mod h1:D+gwtS0urjBrzguAkTM2wodsTQYFHdpx8eqRJ3N+9pY=
 github.com/cpuguy83/go-md2man/v2 v2.0.6/go.mod h1:oOW0eioCTA6cOiMLiUPZOpcVxMig6NIQQ7OS05n1F4g=
