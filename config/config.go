@@ -101,7 +101,12 @@ func defaults() File {
 }
 
 func Load(path string) (File, error) {
-	tables, err := loadTables(path, nil)
+	return LoadWith(path, nil)
+}
+
+// LoadWith resolves linked base configs through the caller's verified plugin cache.
+func LoadWith(path string, resolve func(link string) ([]byte, error)) (File, error) {
+	tables, err := loadFile(path, nil, resolve)
 	if err != nil {
 		return File{}, err
 	}
@@ -116,7 +121,8 @@ func Load(path string) (File, error) {
 	return f, nil
 }
 
-func loadTables(path string, chain []string) (map[string]any, error) {
+// loadFile reads one of the user's own config files.
+func loadFile(path string, chain []string, resolve func(string) ([]byte, error)) (map[string]any, error) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
@@ -125,34 +131,63 @@ func loadTables(path string, chain []string) (map[string]any, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if slices.Contains(chain, canonical) {
-		return nil, fmt.Errorf("extends cycle: %s", strings.Join(append(chain, canonical), " -> "))
-	}
-	chain = append(chain, canonical)
 	data, err := os.ReadFile(path) //nolint:gosec // Config paths and local extends paths are selected by the caller.
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	return loadTables(path, data, filepath.Dir(path), canonical, chain, resolve)
+}
+
+// loadTables merges one source over its bases. A linked source has no dir.
+func loadTables(name string, data []byte, dir, id string, chain []string, resolve func(string) ([]byte, error)) (map[string]any, error) {
+	if slices.Contains(chain, id) {
+		return nil, fmt.Errorf("extends cycle: %s", strings.Join(append(chain, id), " -> "))
+	}
+	chain = append(chain, id)
 	// Check each source before merging, so errors keep their original file and line.
 	f := defaults()
 	if err := toml.NewDecoder(bytes.NewReader(data)).DisallowUnknownFields().Decode(&f); err != nil {
-		return nil, decodeError(path, err)
+		return nil, decodeError(name, err)
 	}
 	var child map[string]any
 	if err := toml.Unmarshal(data, &child); err != nil {
-		return nil, decodeError(path, err)
+		return nil, decodeError(name, err)
+	}
+	linkedBase := strings.HasPrefix(strings.ToLower(f.Extends), "https://")
+	// Empty tables set nothing, so the example configs stay valid bases.
+	hasTemplates := len(f.Templates.Enabled)+len(f.Templates.Targets) > 0
+	hasPlugins := len(f.Plugins) > 0
+	// Targets and local files stay under the user's control: a link can only set colours.
+	if dir == "" && (hasTemplates || hasPlugins || f.Extends != "" && !linkedBase) {
+		return nil, fmt.Errorf("%s: a linked config may not set templates, plugins or local extends", name)
+	}
+	// plugin remove edits the root, so it must hold every entry.
+	if len(chain) > 1 && hasPlugins {
+		return nil, fmt.Errorf("%s: [plugins] is allowed only in the root config", name)
 	}
 	if f.Extends == "" {
 		return child, nil
 	}
-	if strings.HasPrefix(strings.ToLower(f.Extends), "https://") || strings.HasPrefix(strings.ToLower(f.Extends), "http://") {
-		return nil, fmt.Errorf("%s: extends by link needs plugins (not yet supported)", path)
+	var base map[string]any
+	var err error
+	switch {
+	case linkedBase:
+		if resolve == nil {
+			return nil, fmt.Errorf("%s: extends by link needs plugins (not yet supported)", name)
+		}
+		var linked []byte
+		linked, err = resolve(f.Extends)
+		if err != nil {
+			return nil, fmt.Errorf("%s: extends: %w", name, err)
+		}
+		base, err = loadTables(f.Extends, linked, "", f.Extends, chain, resolve)
+	case strings.HasPrefix(strings.ToLower(f.Extends), "http://"):
+		return nil, fmt.Errorf("%s: extends by link needs plugins (not yet supported)", name)
+	case filepath.IsAbs(f.Extends):
+		base, err = loadFile(f.Extends, chain, resolve)
+	default:
+		base, err = loadFile(filepath.Join(dir, f.Extends), chain, resolve)
 	}
-	basePath := f.Extends
-	if !filepath.IsAbs(basePath) {
-		basePath = filepath.Join(filepath.Dir(path), basePath)
-	}
-	base, err := loadTables(basePath, chain)
 	if err != nil {
 		return nil, err
 	}

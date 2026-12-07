@@ -55,7 +55,7 @@ func newRoot() *cobra.Command {
 			return err
 		},
 	})
-	root.AddCommand(newConfig(), newInit(), newGenerate(), newTemplate(), newApply(), newRestore())
+	root.AddCommand(newPlugin(), newConfig(), newInit(), newGenerate(), newTemplate(), newApply(), newRestore())
 	return root
 }
 

@@ -38,7 +38,7 @@ func TestResolveMode(t *testing.T) {
 		{name: "invalid config", configured: "bad", bad: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			e := New("", "", os.Getenv)
+			e := New("", "", "", os.Getenv)
 			called := false
 			parent := context.WithValue(context.Background(), parentKey{}, "parent")
 			e.readScheme = func(ctx context.Context) (appearance.Scheme, error) {
@@ -82,7 +82,7 @@ func TestPlan(t *testing.T) {
 	if err := os.Symlink("real", filepath.Join(dir, "alias")); err != nil {
 		t.Fatal(err)
 	}
-	e := New(filepath.Join(dir, "config.toml"), filepath.Join(dir, "state"), func(string) string { return dir })
+	e := New(filepath.Join(dir, "config.toml"), filepath.Join(dir, "state"), filepath.Join(dir, "cache"), func(string) string { return dir })
 	for _, tc := range []struct {
 		name    string
 		enabled []string
@@ -132,7 +132,7 @@ func TestGenerateApplyRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	state := filepath.Join(dir, "state")
-	e := New(configPath, state, func(string) string { return dir })
+	e := New(configPath, state, filepath.Join(dir, "cache"), func(string) string { return dir })
 	ctx := context.Background()
 	wallpaper := filepath.Join(dir, "forest.png")
 	if err := writeWallpaper(wallpaper); err != nil {

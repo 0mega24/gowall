@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -24,6 +25,42 @@ func Save(path string, f File) error {
 	if err != nil {
 		return fmt.Errorf("%s: encode: %w", path, err)
 	}
+	return save(path, data)
+}
+
+// EditPlugins changes the [plugins] table of one config file and keeps its other keys as
+// written, so values from its bases are not copied into it.
+func EditPlugins(path string, edit func(map[string]Plugin)) error {
+	data, err := os.ReadFile(path) //nolint:gosec // The caller selects the config file to edit.
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	var tables map[string]any
+	if err := toml.Unmarshal(data, &tables); err != nil {
+		return decodeError(path, err)
+	}
+	var f File
+	if err := toml.Unmarshal(data, &f); err != nil {
+		return decodeError(path, err)
+	}
+	if f.Plugins == nil {
+		f.Plugins = make(map[string]Plugin)
+	}
+	before := maps.Clone(f.Plugins)
+	edit(f.Plugins)
+	if maps.Equal(before, f.Plugins) {
+		return nil
+	}
+	tables["plugins"] = f.Plugins
+	data, err = toml.Marshal(tables)
+	if err != nil {
+		return fmt.Errorf("%s: encode: %w", path, err)
+	}
+	return save(path, data)
+}
+
+// save keeps the previous file as path.bak.
+func save(path string, data []byte) error {
 	old, err := os.ReadFile(path) //nolint:gosec // The caller selects the config file to back up.
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("%s: %w", path, err)
