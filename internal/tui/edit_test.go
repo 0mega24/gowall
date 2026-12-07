@@ -193,6 +193,48 @@ func TestSaveAndQuit(t *testing.T) {
 	}
 }
 
+func TestSaveKeepsExtends(t *testing.T) {
+	_, path := workshop(t)
+	dir := filepath.Dir(path)
+	base := filepath.Join(dir, "base.toml")
+	if err := os.Rename(path, base); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("extends = \"base.toml\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := engine.New(path, filepath.Join(dir, "state"), filepath.Join(dir, "cache"), os.Getenv)
+	f, err := e.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := New(e, f, testModel(t).Image, "", false)
+	m = send(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+	m = send(m, m.Init()())
+	if m = press(m, "2", "down", "L", "ctrl+s"); m.dirty {
+		t.Fatalf("save failed: %s", m.status)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := string(data)
+	if !strings.Contains(saved, "extends = 'base.toml'") || !strings.Contains(saved, "[slots.red.adjust]") ||
+		strings.Contains(saved, "merge_distance") || strings.Contains(saved, "[slots.blue") {
+		t.Fatalf("saved config:\n%s", saved)
+	}
+	data, err = os.ReadFile(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(base, []byte(strings.Replace(string(data), "merge_distance = 0.04", "merge_distance = 0.02", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := config.Load(path); err != nil || f.Process.MergeDistance != 0.02 || f.Slots["red"].Adjust.Lightness != 0.01 {
+		t.Fatalf("after base change: %v, %+v", err, f)
+	}
+}
+
 func TestApplyDialog(t *testing.T) {
 	m, _ := workshop(t)
 	target := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "alacritty", "gowall.toml")
