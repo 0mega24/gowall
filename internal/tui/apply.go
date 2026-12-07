@@ -54,7 +54,7 @@ func (m Model) applyBox() []string {
 		return m.paint(fit(m.muted("│ ")+s, w-1)+m.muted("│"), foreground, selection, false)
 	}
 	rows := []string{
-		m.paint(fit(m.muted("┌─ ")+m.bold("apply")+m.muted(" "+strings.Repeat("─", w-11)+"┐"), w), foreground, selection, false),
+		m.paint(fit(m.muted("┌─ ")+m.bold("apply")+m.muted(" "+strings.Repeat("─", w-10)+"┐"), w), foreground, selection, false),
 		line(m.text(fmt.Sprintf("%s variant from %s", m.dialog.Mode, filepath.Base(m.ImagePath)))),
 		line(""),
 	}
