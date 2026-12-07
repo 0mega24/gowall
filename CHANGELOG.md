@@ -6,6 +6,12 @@ semantic versioning.
 ## [Unreleased]
 
 ### Fixed
+- `gowall init` writes `# from example <name>` as the first line of config.toml. `init --list`
+  compares only that example, without the `[templates] enabled` line; other configs show plain.
+- TUI apply dialog: the border keeps the frame background, so no shade shows outside the box.
+- TUI status line: "1 warning", not "1 warnings".
+- rofi example: colour names use `bright-black` and so on, because rasi names allow no `_`;
+  rofi 2.1 rejected the old file.
 - TUI save (`ctrl+s`) writes only the values that differ from the `extends` chain, so later
   base changes still flow through.
 - The apply dialog's top-right corner is closed.

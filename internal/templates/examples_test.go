@@ -139,6 +139,14 @@ func TestExamples(t *testing.T) {
 				if !strings.Contains(text, "background: #102030;") {
 					t.Fatal("missing background")
 				}
+				// Rasi property names allow only [-a-zA-Z0-9]; rofi rejects the whole file otherwise.
+				property := regexp.MustCompile(`^\s+([^:\s]+):`)
+				rasiName := regexp.MustCompile(`^[-a-zA-Z0-9]+$`)
+				for line := range strings.SplitSeq(text, "\n") {
+					if m := property.FindStringSubmatch(line); m != nil && !rasiName.MatchString(m[1]) {
+						t.Errorf("invalid rasi property name %q", m[1])
+					}
+				}
 			case "waybar", "gtk":
 				re := regexp.MustCompile(`^@define-color [a-zA-Z_][a-zA-Z_0-9]* #[0-9a-f]{6};$`)
 				count := 0

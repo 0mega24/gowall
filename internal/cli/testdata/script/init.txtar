@@ -11,11 +11,14 @@ stdout 'templates/term.tmpl'
 exec gowall init --templates term
 ! stderr .
 grep '^enabled = \["term"\] # Template names to render\.$' config/gowall/config.toml
+grep -count=1 '\A# from example ansi16\n' config/gowall/config.toml
 cp config/gowall/config.toml installed-config
 cmp config/gowall/templates/term.tmpl term.tmpl
+# Only the config that config.toml came from is compared, without its enabled line.
 exec gowall init --list
-stdout 'configs/ansi16.toml changed'
-stdout 'templates/term.tmpl same'
+stdout '^configs/ansi16.toml same$'
+stdout '^configs/xterm.toml$'
+stdout '^templates/term.tmpl same$'
 cp changed.tmpl config/gowall/templates/term.tmpl
 exec gowall init --list
 stdout 'templates/term.tmpl changed'
@@ -30,10 +33,21 @@ stderr 'already exists: .*templates/term.tmpl'
 cmp config/gowall/templates/term.tmpl changed.tmpl
 rm config/gowall/templates/term.tmpl
 exec gowall init --config xterm
-cmp config/gowall/config.toml $EXAMPLES/configs/xterm.toml
+grep -count=1 '\A# from example xterm\n' config/gowall/config.toml
+exec gowall init --list
+stdout '^configs/xterm.toml same$'
+stdout '^configs/ansi16.toml$'
+cp edited.toml config/gowall/config.toml
+exec gowall init --list
+stdout '^configs/xterm.toml changed$'
+stdout '^configs/ansi16.toml$'
 ! exec gowall init --config ../outside
 stderr 'invalid example name'
 -- term.tmpl --
 Test template
 -- changed.tmpl --
 User template
+-- edited.toml --
+# from example xterm
+[process]
+algorithm = "octree"

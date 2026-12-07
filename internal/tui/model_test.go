@@ -175,6 +175,22 @@ func TestStaleGeneration(t *testing.T) {
 	}
 }
 
+func TestWarningCountStatus(t *testing.T) {
+	m := testModel(t)
+	m.generation = 1
+	warn := theme.Diagnostic{Severity: "warn", Message: "low contrast"}
+	result := engine.Result{Theme: theme.Theme{Diagnostics: []theme.Diagnostic{warn}}}
+	m = send(m, generatedMsg{generation: 1, result: result})
+	if m.status != "1 warning · low contrast" {
+		t.Fatalf("status = %q", m.status)
+	}
+	result.Theme.Diagnostics = append(result.Theme.Diagnostics, warn)
+	m = send(m, generatedMsg{generation: 1, result: result})
+	if m.status != "2 warnings · low contrast" {
+		t.Fatalf("status = %q", m.status)
+	}
+}
+
 func TestRegenerationCommand(t *testing.T) {
 	m := testModel(t)
 	first := m.regenerate()

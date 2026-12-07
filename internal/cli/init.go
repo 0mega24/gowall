@@ -109,6 +109,9 @@ func copyExamples(examples, destination, name string, templates []string) error 
 		if i == 0 && len(templates) > 0 {
 			data = enableTemplates(data, templates)
 		}
+		if i == 0 {
+			data = append([]byte(fromExample+name+"\n"), data...)
+		}
 		copies = append(copies, exampleCopy{path, data})
 	}
 	for _, copy := range copies {
@@ -147,6 +150,26 @@ func enableTemplates(data []byte, names []string) []byte {
 	return append(data, []byte("\n[templates]\nenabled = "+enabled+"\n")...)
 }
 
+// fromExample starts the first line of a copied config.toml; init --list compares only that example.
+const fromExample = "# from example "
+
+// withoutEnabled drops the [templates] enabled line, which init --templates fills in.
+func withoutEnabled(data []byte) string {
+	var kept []string
+	section := ""
+	for line := range strings.SplitSeq(string(data), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "[") {
+			section = trimmed
+		}
+		if key, _, ok := strings.Cut(trimmed, "="); ok && strings.HasPrefix(section, "[templates]") && strings.TrimSpace(key) == "enabled" {
+			continue
+		}
+		kept = append(kept, line)
+	}
+	return strings.Join(kept, "\n")
+}
+
 func listExamples(w io.Writer, examples, destination string) error {
 	for _, group := range []struct{ dir, extension string }{{"configs", ".toml"}, {"templates", ".tmpl"}} {
 		entries, err := os.ReadDir(filepath.Join(examples, group.dir))
@@ -176,7 +199,15 @@ func listExamples(w io.Writer, examples, destination string) error {
 					return err
 				}
 				status = " changed"
-				if bytes.Equal(source, installed) {
+				if group.dir == "configs" {
+					first, rest, _ := bytes.Cut(installed, []byte("\n"))
+					switch {
+					case string(first) != fromExample+strings.TrimSuffix(entry.Name(), group.extension):
+						status = ""
+					case withoutEnabled(source) == withoutEnabled(rest):
+						status = " same"
+					}
+				} else if bytes.Equal(source, installed) {
 					status = " same"
 				}
 			}
