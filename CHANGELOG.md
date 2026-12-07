@@ -5,6 +5,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-06
+
 ### Fixed
 - Light variant: white and bright_white now meet `ansi_contrast` too, so CLIs that draw
   secondary text in white stay readable on a light background. Dark black stays exempt.
@@ -65,5 +67,5 @@ semantic versioning.
   wallpaper script, commands and exit codes. The plugin demo adds waybar and lists it.
 - Report hue guards as info. Generate and apply show info diagnostics only with `-v` or `--verbose`,
   and print each diagnostic with its actual severity.
-- v3 starts over: a new module (`github.com/0mega24/gowall/v3`) with only `gowall version`.
-  The v1 code stays on main.
+- v3 starts over: a new module (`github.com/0mega24/gowall/v3`) written from scratch. Configs
+  and templates from earlier versions do not load; start again with `gowall init`.
