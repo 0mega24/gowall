@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -118,6 +119,7 @@ func TestFrames(t *testing.T) {
 			m = press(m, tc.keys...)
 			m = send(m, tea.WindowSizeMsg{Width: tc.w, Height: tc.h})
 			got := checkFrame(t, m, tc.w, tc.h)
+			checkBox(t, got)
 			path := filepath.Join("testdata", tc.name+".golden")
 			if *update {
 				if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
@@ -132,6 +134,29 @@ func TestFrames(t *testing.T) {
 				t.Fatalf("frame differs from %s:\n%s", path, got)
 			}
 		})
+	}
+}
+
+// checkBox finds an overlay box in a frame and checks that its right corners line up with
+// its side border.
+func checkBox(t *testing.T, frame string) {
+	t.Helper()
+	left, right := -1, -1
+	for i, line := range strings.Split(frame, "\n") {
+		row := []rune(line)
+		if left < 0 {
+			left, right = slices.Index(row, '┌'), slices.Index(row, '┐')
+			if left >= 0 && right < 0 {
+				t.Fatalf("row %d: top border has no ┐", i)
+			}
+			continue
+		}
+		if right >= len(row) || row[left] != '│' && row[left] != '└' {
+			return
+		}
+		if want := map[rune]rune{'│': '│', '└': '┘'}[row[left]]; row[right] != want {
+			t.Fatalf("row %d: column %d is %q, want %q:\n%s", i, right, row[right], want, frame)
+		}
 	}
 }
 

@@ -6,6 +6,9 @@ semantic versioning.
 ## [Unreleased]
 
 ### Fixed
+- TUI save (`ctrl+s`) writes only the values that differ from the `extends` chain, so later
+  base changes still flow through.
+- The apply dialog's top-right corner is closed.
 - TUI: backgrounds stay filled after coloured text (help popup, Preview panes), the light
   "black bg" sample is readable, and the status line counts only warnings.
 - Keep example neutral slots dark or light with reference lightness locks.
@@ -17,6 +20,8 @@ semantic versioning.
 - Sync journal parent folders before target changes and target folders after removal.
 
 ### Added
+- AUR package: `packaging/aur/PKGBUILD` builds gowall from the tag tarball with completions and
+  examples.
 - The workshop edits: Config values step with ← → or take a typed value; the Adjust tab tunes
   each slot (lightness, chroma, hue, strength, pin, reference) with its per-stage trace; the
   Templates tab toggles templates and shows the rendered file, its source, or a diff against the
@@ -46,6 +51,10 @@ semantic versioning.
   cannot meet the target; a normal and its bright share one shift size.
 
 ### Changed
+- Without `-v`, `gowall apply` prints its warnings as one line on stderr: `N warnings; gowall
+  generate <image> -v lists them`. `generate` still lists each warning.
+- The README describes v3: install, quick start, the workshop, config, templates, plugins, a
+  wallpaper script, commands and exit codes. The plugin demo adds waybar and lists it.
 - Report hue guards as info. Generate and apply show info diagnostics only with `-v` or `--verbose`,
   and print each diagnostic with its actual severity.
 - v3 starts over: a new module (`github.com/0mega24/gowall/v3`) with only `gowall version`.
