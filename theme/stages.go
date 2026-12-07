@@ -163,3 +163,9 @@ func matchSlots(kept []Candidate, r Recipe) ([]SlotTrace, []Diagnostic) {
 	}
 	return traces, diagnostics
 }
+
+// OKLCH returns lightness, chroma and hue in degrees, so front ends can show a trace.
+func (c Color) OKLCH() (l, ch, h float64) {
+	v := toLCH(c)
+	return v.L, v.C, v.H
+}
