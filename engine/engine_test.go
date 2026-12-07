@@ -11,24 +11,54 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/0mega24/gowall/v3/config"
+	"github.com/0mega24/gowall/v3/internal/appearance"
 	"github.com/0mega24/gowall/v3/theme"
 )
 
 func TestResolveMode(t *testing.T) {
 	for _, tc := range []struct {
-		configured, override string
-		want                 theme.Mode
-		bad                  bool
+		name, configured, override string
+		scheme                     appearance.Scheme
+		readErr                    error
+		want                       theme.Mode
+		bad, read                  bool
 	}{
-		{"auto", "", theme.Dark, false}, {"dark", "", theme.Dark, false}, {"light", "", theme.Light, false}, {"light", "dark", theme.Dark, false}, {"dark", "light", theme.Light, false}, {"auto", "bad", "", true}, {"bad", "", "", true},
+		{name: "override dark", configured: "light", override: "dark", want: theme.Dark},
+		{name: "override light", configured: "auto", override: "light", want: theme.Light},
+		{name: "config dark", configured: "dark", want: theme.Dark},
+		{name: "config light", configured: "light", want: theme.Light},
+		{name: "auto dark", configured: "auto", scheme: appearance.Dark, want: theme.Dark, read: true},
+		{name: "auto light", configured: "auto", scheme: appearance.Light, want: theme.Light, read: true},
+		{name: "auto no preference", configured: "auto", scheme: appearance.NoPreference, want: theme.Dark, read: true},
+		{name: "auto error", configured: "auto", scheme: appearance.Light, readErr: errors.New("portal unavailable"), want: theme.Dark, read: true},
+		{name: "invalid override", configured: "auto", override: "bad", bad: true},
+		{name: "invalid config", configured: "bad", bad: true},
 	} {
-		t.Run(tc.configured+"/"+tc.override, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
+			e := New("", "", os.Getenv)
+			called := false
+			parent := context.WithValue(context.Background(), parentKey{}, "parent")
+			e.readScheme = func(ctx context.Context) (appearance.Scheme, error) {
+				called = true
+				deadline, ok := ctx.Deadline()
+				if !ok || time.Until(deadline) <= 0 || time.Until(deadline) > time.Second {
+					t.Errorf("portal deadline = %v, present %v; want within 1 s", deadline, ok)
+				}
+				if ctx.Value(parentKey{}) != "parent" {
+					t.Error("portal context lost parent value")
+				}
+				return tc.scheme, tc.readErr
+			}
 			f := config.File{Appearance: config.Appearance{Mode: tc.configured}}
-			got, err := ResolveMode(f, tc.override)
+			got, err := e.ResolveMode(parent, f, tc.override)
 			if (err != nil) != tc.bad || got != tc.want {
 				t.Fatalf("mode = %q, %v; want %q, bad %v", got, err, tc.want, tc.bad)
+			}
+			if called != tc.read {
+				t.Errorf("portal called = %v, want %v", called, tc.read)
 			}
 		})
 	}
@@ -179,3 +209,5 @@ func writeWallpaper(path string) error {
 	}
 	return errors.Join(png.Encode(f, img), f.Close())
 }
+
+type parentKey struct{} // context key for TestResolveMode

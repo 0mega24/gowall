@@ -2,11 +2,17 @@ package config_test
 
 import (
 	"bytes"
+	"context"
+	"image"
+	"image/color"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/0mega24/golor/v2"
+	"github.com/0mega24/golor/v2/convert"
 
 	"github.com/0mega24/gowall/v3/config"
 	"github.com/0mega24/gowall/v3/theme"
@@ -269,6 +275,68 @@ func TestExamples(t *testing.T) {
 			}
 			if r.Slots["red"].Reference.Hex() != tc.red || r.Process != theme.Defaults().Process {
 				t.Fatalf("example %s = %+v; want %s with defaults", tc.name, r, tc.red)
+			}
+		})
+	}
+}
+
+func TestExampleQuality(t *testing.T) {
+	landscapes := []struct {
+		name  string
+		hexes []string
+	}{
+		{"forest", []string{"#122414", "#24402a", "#315537", "#41653d", "#536b42", "#594c32", "#253c36", "#344c29"}},
+		{"lake", []string{"#24486b", "#355c84", "#456e94", "#558c9f", "#427b85", "#465e73", "#242b30", "#687d91"}},
+		{"dusk", []string{"#453454", "#655074", "#927790", "#c38c6d", "#b56745", "#874b6e", "#272d42", "#37383b"}},
+	}
+	for _, name := range []string{"ansi16", "xterm"} {
+		t.Run(name, func(t *testing.T) {
+			f, err := config.Load(filepath.Join("..", "examples", "configs", name+".toml"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := f.Recipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, landscape := range landscapes {
+				t.Run(landscape.name, func(t *testing.T) {
+					img := image.NewNRGBA(image.Rect(0, 0, 64, 32))
+					for x := range 64 {
+						c, err := theme.ParseColor(landscape.hexes[x*len(landscape.hexes)/64])
+						if err != nil {
+							t.Fatal(err)
+						}
+						for y := range 32 {
+							img.SetNRGBA(x, y, color.NRGBA{R: c.R, G: c.G, B: c.B, A: 255})
+						}
+					}
+					th, err := theme.Generate(context.Background(), img, r)
+					if err != nil {
+						t.Fatal(err)
+					}
+					for _, check := range []struct {
+						name     string
+						color    theme.Color
+						min, max float64
+					}{
+						{"dark bg", th.Dark.Background, 0, 0.30},
+						{"dark fg", th.Dark.Foreground, 0.80, 1},
+						{"dark white", th.Dark.ANSI[7], 0.65, 1},
+						{"light bg", th.Light.Background, 0.85, 1},
+						{"light fg", th.Light.Foreground, 0, 0.35},
+					} {
+						l := convert.ToOKLab(golor.RGB(check.color.R, check.color.G, check.color.B)).L
+						if l < check.min || l > check.max {
+							t.Errorf("%s L = %.3f; want [%.2f, %.2f]", check.name, l, check.min, check.max)
+						}
+					}
+					for _, i := range []int{1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14} {
+						if th.Light.ANSI[i].Hex() == "#ffffff" {
+							t.Errorf("light %s = #ffffff", theme.SlotNames[i])
+						}
+					}
+				})
 			}
 		})
 	}

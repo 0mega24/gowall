@@ -1,0 +1,13 @@
+mkdir config/gowall
+cp $EXAMPLES/configs/ansi16.toml config/gowall/config.toml
+exec gowall apply -n $WALLPAPER --mode dark
+! stderr '^info '
+stderr '^warn far-match '
+! stderr '^warn contrast-adjusted '
+! stderr '^warn hue-guard '
+exec gowall apply -n $WALLPAPER --mode dark -v
+stderr '^info hue-guard '
+stderr '^info contrast-adjusted '
+stderr '^warn far-match '
+exec gowall apply -n $WALLPAPER --mode dark --verbose
+stderr '^info hue-guard '

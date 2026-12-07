@@ -1,0 +1,13 @@
+mkdir data/gowall/examples/configs
+cp $EXAMPLES/configs/ansi16.toml data/gowall/examples/configs/ansi16.toml
+cp $EXAMPLES/configs/xterm.toml data/gowall/examples/configs/xterm.toml
+mkdir data/gowall/examples/templates
+cp $EXAMPLES/templates/alacritty.tmpl data/gowall/examples/templates/alacritty.tmpl
+cp $EXAMPLES/templates/kitty.tmpl data/gowall/examples/templates/kitty.tmpl
+exec gowall init --config xterm --templates alacritty,kitty
+grep '^enabled = \["alacritty", "kitty"\]$' config/gowall/config.toml
+exec gowall config check
+exec gowall apply -n $WALLPAPER
+stdout '^new '$WORK'/config/alacritty/gowall.toml\nnew '$WORK'/config/kitty/gowall.conf\n$'
+! exists config/alacritty
+! exists config/kitty
