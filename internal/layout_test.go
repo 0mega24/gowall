@@ -16,7 +16,7 @@ var (
 		"AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md", "LICENSE", "Makefile", "README.md",
 		"SECURITY.md",
 		"cmd", "config", "docs", "engine", "examples", "flake.lock", "flake.nix", "go.mod", "go.sum",
-		"go.tool.mod", "go.tool.sum", "internal", "nix", "theme",
+		"go.tool.mod", "go.tool.sum", "internal", "nix", "packaging", "theme",
 	}
 	internalDirs = []string{
 		"appearance", "assign", "cli", "plugins", "templates", "transaction", "tui", "version",

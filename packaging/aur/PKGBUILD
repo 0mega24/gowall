@@ -1,0 +1,45 @@
+# Maintainer: 0mega24 <0mega24@users.noreply.github.com>
+pkgname=gowall
+pkgver=3.0.0
+pkgrel=1
+pkgdesc='One wallpaper in, a whole desktop of colours out'
+arch=('x86_64' 'aarch64')
+url='https://github.com/0mega24/gowall'
+license=('Apache-2.0')
+depends=('glibc')
+makedepends=('go')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# shortcut: SKIP until the v3.0.0 tag exists; run updpkgsums on the tag tarball before the AUR push.
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CGO_ENABLED=0 GOFLAGS='-mod=readonly -modcacherw'
+  # The Makefile's LDFLAGS; the tarball has no git, so Commit stays "none" as in the Makefile.
+  local module=github.com/0mega24/gowall/v3
+  local date
+  date=$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y-%m-%dT%H:%M:%SZ)
+  go build -trimpath -o gowall -ldflags "-s -w \
+    -X $module/internal/version.Version=$pkgver \
+    -X $module/internal/version.Commit=none \
+    -X $module/internal/version.Date=$date" ./cmd/gowall
+  for shell in bash zsh fish; do
+    ./gowall completion "$shell" > "completion.$shell"
+  done
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  ./gowall version
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 gowall "$pkgdir/usr/bin/gowall"
+  install -Dm644 completion.bash "$pkgdir/usr/share/bash-completion/completions/gowall"
+  install -Dm644 completion.zsh "$pkgdir/usr/share/zsh/site-functions/_gowall"
+  install -Dm644 completion.fish "$pkgdir/usr/share/fish/vendor_completions.d/gowall.fish"
+  install -d "$pkgdir/usr/share/gowall/examples"
+  cp -R --no-preserve=ownership examples/. "$pkgdir/usr/share/gowall/examples/"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
