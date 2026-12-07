@@ -1,0 +1,16 @@
+# No image and no saved image is a usage error.
+status 2 gowall tui
+stderr 'Usage:'
+stderr 'gowall tui \[image\]'
+# Apply records the absolute image path only after success.
+mkdir config/gowall
+cp $EXAMPLES/configs/ansi16.toml config/gowall/config.toml
+exec gowall apply -n forest.png
+! exists state/gowall/last-image
+exec gowall apply forest.png
+exec cat state/gowall/last-image
+stdout '^'$WORK'/forest.png\n$'
+# The saved image is resolved before loading config or starting a terminal.
+rm forest.png
+status 1 gowall tui
+stderr 'forest.png'

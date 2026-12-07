@@ -211,3 +211,84 @@ func writeWallpaper(path string) error {
 }
 
 type parentKey struct{} // context key for TestResolveMode
+func TestGenerateFrom(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.toml")
+	f, err := config.Load("../examples/configs/ansi16.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := config.Save(path, f); err != nil {
+		t.Fatal(err)
+	}
+	wallpaper := filepath.Join(dir, "forest.png")
+	if err := writeWallpaper(wallpaper); err != nil {
+		t.Fatal(err)
+	}
+	e := New(path, filepath.Join(dir, "state"), filepath.Join(dir, "cache"), os.Getenv)
+	loaded, err := e.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := DecodeImage(wallpaper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(wallpaper); err != nil {
+		t.Fatal(err)
+	}
+	result, err := e.GenerateFrom(context.Background(), loaded, img, wallpaper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.ImagePath != wallpaper || len(result.Theme.Trace) < 18 {
+		t.Fatalf("GenerateFrom = %+v", result)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := e.GenerateFrom(ctx, loaded, img, wallpaper); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled GenerateFrom = %v", err)
+	}
+}
+
+func TestApplyLastImage(t *testing.T) {
+	dir := t.TempDir()
+	f, err := config.Load("../examples/configs/ansi16.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "config.toml")
+	if err := config.Save(path, f); err != nil {
+		t.Fatal(err)
+	}
+	wallpaper := filepath.Join(dir, "forest.png")
+	if err := writeWallpaper(wallpaper); err != nil {
+		t.Fatal(err)
+	}
+	state := filepath.Join(dir, "state")
+	e := New(path, state, filepath.Join(filepath.Dir(state), "cache"), os.Getenv)
+	last := filepath.Join(state, "last-image")
+	if _, err := e.Apply(context.Background(), wallpaper, "", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(last); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("dry run last image: %v", err)
+	}
+	if _, err := e.Apply(context.Background(), wallpaper, "", false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(last)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != wallpaper+"\n" {
+		t.Fatalf("last-image = %q, want %q", got, wallpaper+"\n")
+	}
+	if _, err := e.Apply(context.Background(), "missing.png", "", false); err == nil {
+		t.Fatal("missing wallpaper accepted")
+	}
+	got, err = os.ReadFile(last)
+	if err != nil || string(got) != wallpaper+"\n" {
+		t.Fatalf("failed apply changed last-image: %q, %v", got, err)
+	}
+}
