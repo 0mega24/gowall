@@ -222,15 +222,20 @@ func (e *Engine) Generate(ctx context.Context, imagePath string) (Result, error)
 }
 
 func (e *Engine) Apply(ctx context.Context, imagePath, override string, dryRun bool) (Report, error) {
-	absolute, err := filepath.Abs(imagePath)
-	if err != nil {
-		return Report{}, err
-	}
 	res, err := e.Generate(ctx, imagePath)
 	if err != nil {
 		return Report{}, err
 	}
 	mode, err := e.ResolveMode(ctx, res.File, override)
+	if err != nil {
+		return Report{}, err
+	}
+	return e.ApplyResult(ctx, res, mode, dryRun)
+}
+
+// ApplyResult writes a generated result, so the TUI can apply its in-memory config.
+func (e *Engine) ApplyResult(ctx context.Context, res Result, mode theme.Mode, dryRun bool) (Report, error) {
+	absolute, err := filepath.Abs(res.ImagePath)
 	if err != nil {
 		return Report{}, err
 	}
@@ -316,13 +321,21 @@ type Template struct {
 	Target  string
 	Enabled bool
 	Include string
+	Path    string
 }
+
+func (e *Engine) ConfigPath() string { return e.configPath }
 
 func (e *Engine) Templates() ([]Template, error) {
 	f, err := e.LoadConfig()
 	if err != nil {
 		return nil, err
 	}
+	return e.TemplatesOf(f)
+}
+
+// TemplatesOf lists the templates in the config folder as config f sets them.
+func (e *Engine) TemplatesOf(f config.File) ([]Template, error) {
 	loaded, err := templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -343,7 +356,7 @@ func (e *Engine) Templates() ([]Template, error) {
 		if err != nil {
 			return nil, err
 		}
-		result = append(result, Template{Name: t.Name, Target: target, Enabled: slices.Contains(f.Templates.Enabled, t.Name), Include: t.Include})
+		result = append(result, Template{Name: t.Name, Target: target, Enabled: slices.Contains(f.Templates.Enabled, t.Name), Include: t.Include, Path: t.Path})
 	}
 	return result, nil
 }
