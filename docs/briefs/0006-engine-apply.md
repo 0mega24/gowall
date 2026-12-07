@@ -29,7 +29,7 @@ and `restore` undoes the last apply unless a file was edited since.
   - Per write, in order: skip if the target already has the same bytes (entry status
     `unchanged`). Else copy the old file (if any) into the journal folder, then write the target
     through a temp file in the same folder, fsync, rename. Keep the old file mode; new files 0644,
-    new parent folders 0755. Entry: target, template, existed, backup file name, sha256 of the
+    new parent folders request 0755, subject to the process umask. Entry: target, template, existed, backup file name, sha256 of the
     new content.
   - All done: status `done`. A failure after one or more targets changed: status `partial`, return
     an error that wraps `ErrPartial`. A failure before any change: status `failed`, plain error.

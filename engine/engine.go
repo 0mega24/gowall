@@ -81,10 +81,14 @@ func (e *Engine) Plan(res Result, mode theme.Mode) ([]transaction.Write, error) 
 		if err != nil {
 			return nil, err
 		}
-		if previous, ok := targets[target]; ok {
+		resolved, err := transaction.Resolve(target)
+		if err != nil {
+			return nil, err
+		}
+		if previous, ok := targets[resolved]; ok {
 			return nil, fmt.Errorf("duplicate target %s: %s and %s", target, previous, name)
 		}
-		targets[target] = name
+		targets[resolved] = name
 		rendered, err := t.Render(data)
 		if err != nil {
 			return nil, err

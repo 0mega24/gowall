@@ -5,6 +5,12 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+- Preserve target symlinks and special permission bits during apply and restore.
+- Reject template targets that resolve to the same file.
+- Resume interrupted restores and ignore journal folders without a journal file.
+- Sync journal parent folders before target changes and target folders after removal.
+
 ### Added
 - Image generation and local template list/render commands, dry-run apply, journaled writes with
   backups, and restore with conflict checks. Added init, generate, apply, and restore demo tapes.

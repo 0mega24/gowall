@@ -26,6 +26,7 @@ type Write struct {
 }
 type Entry struct {
 	Target   string      `json:"target"`
+	Resolved string      `json:"resolved,omitempty"`
 	Template string      `json:"template"`
 	Existed  bool        `json:"existed"`
 	Backup   string      `json:"backup,omitempty"`
@@ -39,10 +40,55 @@ type Journal struct {
 	Entries []Entry `json:"entries"`
 }
 
+// Resolve follows symlinks in the existing prefix, including a dangling final link.
+func Resolve(path string) (string, error) {
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	for range 255 {
+		prefix, suffix := path, ""
+		for {
+			resolved, err := filepath.EvalSymlinks(prefix)
+			if err == nil {
+				return filepath.Join(resolved, suffix), nil
+			}
+			if !errors.Is(err, os.ErrNotExist) {
+				return "", err
+			}
+			info, statErr := os.Lstat(prefix)
+			if statErr == nil && info.Mode()&os.ModeSymlink != 0 {
+				target, err := os.Readlink(prefix)
+				if err != nil {
+					return "", err
+				}
+				if !filepath.IsAbs(target) {
+					target = filepath.Join(filepath.Dir(prefix), target)
+				}
+				path = filepath.Join(target, suffix)
+				break
+			}
+			if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+				return "", statErr
+			}
+			suffix = filepath.Join(filepath.Base(prefix), suffix)
+			prefix = filepath.Dir(prefix)
+		}
+	}
+	return "", fmt.Errorf("too many symlinks resolving %s", path)
+}
+
+func (e Entry) path() string {
+	if e.Resolved != "" {
+		return e.Resolved
+	}
+	return e.Target
+}
+
 func digest(data []byte) string { sum := sha256.Sum256(data); return hex.EncodeToString(sum[:]) }
 
 func replace(path string, data []byte, mode os.FileMode) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil { //nolint:gosec // New target folders use 0755 as specified by the apply contract.
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil { //nolint:gosec // New target folders request 0755, subject to the process umask.
 		return err
 	}
 	temp, err := os.CreateTemp(filepath.Dir(path), ".gowall-*")
@@ -65,7 +111,11 @@ func replace(path string, data []byte, mode os.FileMode) error {
 	if err := os.Rename(temp.Name(), path); err != nil {
 		return err
 	}
-	dir, err := os.Open(filepath.Dir(path))
+	return syncDir(filepath.Dir(path))
+}
+
+func syncDir(path string) error {
+	dir, err := os.Open(path) //nolint:gosec // A folder on the plan or journal path, opened only to fsync it.
 	if err != nil {
 		return err
 	}
@@ -94,6 +144,9 @@ func journals(stateDir string) ([]Journal, error) {
 			continue
 		}
 		data, err := os.ReadFile(filepath.Join(stateDir, "journal", dir.Name(), "journal.json")) //nolint:gosec // The caller selects the state folder; ReadDir supplies the journal name.
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -108,7 +161,11 @@ func journals(stateDir string) ([]Journal, error) {
 	return result, nil
 }
 
-func Apply(stateDir string, writes []Write) (j Journal, resultErr error) {
+func Apply(stateDir string, writes []Write) (Journal, error) {
+	return apply(stateDir, writes, syncDir)
+}
+
+func apply(stateDir string, writes []Write, syncParent func(string) error) (j Journal, resultErr error) {
 	all, err := journals(stateDir)
 	if err != nil {
 		return j, err
@@ -122,6 +179,11 @@ func Apply(stateDir string, writes []Write) (j Journal, resultErr error) {
 	dir := filepath.Join(stateDir, "journal", j.ID)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return j, err
+	}
+	for _, parent := range []string{filepath.Dir(stateDir), stateDir, filepath.Dir(dir)} {
+		if err := syncParent(parent); err != nil {
+			return j, err
+		}
 	}
 	if err := save(dir, j); err != nil {
 		return j, err
@@ -139,18 +201,22 @@ func Apply(stateDir string, writes []Write) (j Journal, resultErr error) {
 		resultErr = errors.Join(resultErr, save(dir, j))
 	}()
 	for _, w := range writes {
-		old, err := os.ReadFile(w.Target)
+		target, err := Resolve(w.Target)
+		if err != nil {
+			return j, err
+		}
+		old, err := os.ReadFile(target) //nolint:gosec // The target comes from the user config; reading it is the backup.
 		existed := err == nil
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return j, err
 		}
-		entry := Entry{Target: w.Target, Template: w.Template, Existed: existed, SHA256: digest(w.Data), Mode: 0o644, Status: "new"}
+		entry := Entry{Target: w.Target, Resolved: target, Template: w.Template, Existed: existed, SHA256: digest(w.Data), Mode: 0o644, Status: "new"}
 		if existed {
-			info, err := os.Stat(w.Target)
+			info, err := os.Stat(target)
 			if err != nil {
 				return j, err
 			}
-			entry.Mode = info.Mode().Perm()
+			entry.Mode = info.Mode() & (os.ModePerm | os.ModeSetuid | os.ModeSetgid | os.ModeSticky)
 			entry.Status = "changed"
 			if bytes.Equal(old, w.Data) {
 				entry.Status = "unchanged"
@@ -167,9 +233,9 @@ func Apply(stateDir string, writes []Write) (j Journal, resultErr error) {
 			return j, err
 		}
 		if entry.Status != "unchanged" {
-			if err := replace(w.Target, w.Data, entry.Mode); err != nil {
+			if err := replace(target, w.Data, entry.Mode); err != nil {
 				// Rename can succeed before the parent directory sync reports an error.
-				current, readErr := os.ReadFile(w.Target)
+				current, readErr := os.ReadFile(target) //nolint:gosec // The same planned target, read back to see if the rename landed.
 				if readErr == nil && bytes.Equal(current, w.Data) {
 					changed = true
 				}
@@ -186,6 +252,10 @@ func Apply(stateDir string, writes []Write) (j Journal, resultErr error) {
 }
 
 func Restore(stateDir string) (Journal, error) {
+	return restore(stateDir, syncDir)
+}
+
+func restore(stateDir string, syncParent func(string) error) (Journal, error) {
 	all, err := journals(stateDir)
 	if err != nil {
 		return Journal{}, err
@@ -198,7 +268,7 @@ func Restore(stateDir string) (Journal, error) {
 		skip := make(map[string]bool)
 		var conflicts []string
 		for _, e := range j.Entries {
-			current, err := os.ReadFile(e.Target)
+			current, err := os.ReadFile(e.path())
 			if err != nil && !errors.Is(err, os.ErrNotExist) {
 				conflicts = append(conflicts, e.Target)
 				continue
@@ -206,20 +276,18 @@ func Restore(stateDir string) (Journal, error) {
 			if err == nil && digest(current) == e.SHA256 {
 				continue
 			}
-			if j.Status == "running" || j.Status == "partial" {
-				if !e.Existed && errors.Is(err, os.ErrNotExist) {
+			if !e.Existed && errors.Is(err, os.ErrNotExist) {
+				skip[e.Target] = true
+				continue
+			}
+			if e.Existed && e.Backup != "" {
+				old, backupErr := os.ReadFile(filepath.Join(dir, e.Backup)) //nolint:gosec // Backup names come from the local apply journal.
+				if backupErr != nil {
+					return j, backupErr
+				}
+				if err == nil && bytes.Equal(current, old) {
 					skip[e.Target] = true
 					continue
-				}
-				if e.Existed && e.Backup != "" {
-					old, backupErr := os.ReadFile(filepath.Join(dir, e.Backup)) //nolint:gosec // Backup names come from the local apply journal.
-					if backupErr != nil {
-						return j, backupErr
-					}
-					if err == nil && bytes.Equal(current, old) {
-						skip[e.Target] = true
-						continue
-					}
 				}
 			}
 			conflicts = append(conflicts, e.Target)
@@ -240,11 +308,16 @@ func Restore(stateDir string) (Journal, error) {
 				if err != nil {
 					return j, err
 				}
-				if err := replace(e.Target, data, e.Mode); err != nil {
+				if err := replace(e.path(), data, e.Mode); err != nil {
 					return j, err
 				}
-			} else if err := os.Remove(e.Target); err != nil {
-				return j, err
+			} else {
+				if err := os.Remove(e.path()); err != nil {
+					return j, err
+				}
+				if err := syncParent(filepath.Dir(e.path())); err != nil {
+					return j, err
+				}
 			}
 		}
 		j.Status = "restored"
