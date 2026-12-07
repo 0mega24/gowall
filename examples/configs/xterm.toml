@@ -33,3 +33,6 @@ lock_lightness = 0.000 # Neutral slots keep their dark or light role; the image 
 [slots.foreground]
 reference = "#ffffff"
 lock_lightness = 1.000 # Neutral slots keep their dark or light role; the image gives only the tint.
+
+[templates]
+enabled = []
