@@ -8,7 +8,7 @@ Sleep 1s
 Show
 
 Sleep 500ms
-Type "gowall plugin add https://github.com/0mega24/gowall/blob/rewrite/examples/templates/waybar.tmpl --name waybar --target '$HOME/.config/waybar/gowall.css'" Sleep 500ms Enter
+Type "gowall plugin add https://github.com/0mega24/gowall/blob/main/examples/templates/waybar.tmpl --name waybar --target '$HOME/.config/waybar/gowall.css'" Sleep 500ms Enter
 Sleep 3s
 Type "gowall plugin list" Sleep 500ms Enter
 Sleep 3s

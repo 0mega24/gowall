@@ -101,13 +101,13 @@ Data: `.bg`, `.fg`, `.ansi.<slot>` and `.ansi.list`, `.tones` (8), `.colors.<nam
 A plugin is a template or base config pinned from GitHub:
 
 ```sh
-gowall plugin add https://github.com/0mega24/gowall/blob/rewrite/examples/templates/waybar.tmpl \
+gowall plugin add https://github.com/0mega24/gowall/blob/main/examples/templates/waybar.tmpl \
   --name waybar --target '$HOME/.config/waybar/gowall.css'
 ```
 
 ```toml
 [plugins.waybar]
-source = "https://github.com/0mega24/gowall/blob/rewrite/examples/templates/waybar.tmpl"
+source = "https://github.com/0mega24/gowall/blob/main/examples/templates/waybar.tmpl"
 target = "$HOME/.config/waybar/gowall.css"
 enabled = true
 ```
