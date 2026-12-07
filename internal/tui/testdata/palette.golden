@@ -1,0 +1,24 @@
+ 1 Config  2 Adjust  3 Palette  4 Templates  5 Preview   forest.png · dark      
+ out                                   bg    fg                                 
+ extract › filter › match › pull › blanket › per-slot › relate › context › pin  
+────────────────────────────────────────────────────────────────────────────────
+ special   background    #23192f   foreground    #ffd6ad                        
+                                                                                
+ ansi   dark variant                                                            
+ normal   0    #142f31      1    #b6676f      2    #91ac7a      3    #ddc59b    
+ normal   4    #6b919c      5    #ce80b0      6    #7bcea4      7    #d2c8a0    
+ bright   8    #516d6e      9    #d7858c     10    #b0cc98     11    #fee6bb    
+ bright  12    #89b0bb     13    #f09ed0     14    #9cefc4     15    #f3e8c0    
+                                                                                
+ tones                                                                          
+                                                                                
+ candidates                                                                     
+                                                                                
+ slot names: .ansi.red .ansi.bright_blue .bg .fg .tones .colors.<name>          
+ each colour: .hex .hex_raw .rgb .r .g .b   {{ alpha .bg 0.9 }}                 
+                                                                                
+                                                                                
+                                                                                
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+ m dark/light  tab next  o image  ctrl+s save  A apply  ? keys  q quit          

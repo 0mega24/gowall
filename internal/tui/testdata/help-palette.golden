@@ -1,0 +1,24 @@
+ 1 Config  2 Adjust  3 Palette  4 Templates  5 Preview   forest.png · dark      
+ out                                   bg    fg                                 
+ extract › filter › match › pull › blanket › per-slot › relate › context › pin  
+────────────────────────────────────────────────────────────────────────────────
+ special   background    #23192f   foreground    #ffd6ad                        
+          ┌─ keys · Palette ─────────────────────── ? or esc closes ─┐          
+ ansi   da│ move                                                     │          
+ normal   │  tab  shift+tab  next or previous tab                    │ddc59b    
+ normal   │  1 … 5           jump to a tab                           │d2c8a0    
+ bright   │  ↑ ↓   j k       move in the list                        │fee6bb    
+ bright  1│ this tab                                                 │f3e8c0    
+          │  m               show dark or light variant              │          
+ tones    │  enter           copy the selected hex                   │          
+          │ anywhere                                                 │          
+ candidate│  ctrl+s          save config (old one kept as .bak)      │          
+          │  A               review and apply                        │          
+ slot name│  q               quit; twice if unsaved                  │          
+ each colo└──────────────────────────────────────────────────────────┘          
+                                                                                
+                                                                                
+                                                                                
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+ m dark/light  tab next  o image  ctrl+s save  A apply  ? keys  q quit          

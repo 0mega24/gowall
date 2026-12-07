@@ -325,3 +325,8 @@ func restore(stateDir string, syncParent func(string) error) (Journal, error) {
 	}
 	return Journal{}, fmt.Errorf("nothing to restore")
 }
+
+// SaveLastImage keeps workshop state outside the apply journal, so restore only undoes targets.
+func SaveLastImage(stateDir, path string) error {
+	return replace(filepath.Join(stateDir, "last-image"), []byte(path+"\n"), 0o600)
+}

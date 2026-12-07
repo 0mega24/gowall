@@ -18,6 +18,9 @@ semantic versioning.
 - Pinned GitHub template and config plugins, a verified offline cache, and
   `plugin add|list|update|fetch|remove`. Updates show a diff and require `--yes` to move the lock.
   A linked config cannot set templates, plugins or local extends.
+- `gowall tui [image]` opens the fixed workshop frame with read-only Config, Palette and Preview
+  tabs, per-tab help, dark/light switching, and a small-terminal screen. Successful applies save
+  the last image for the next workshop session.
 - Image generation and local template list/render commands, dry-run apply, journaled writes with
   backups, and restore with conflict checks. Added init, generate, apply, and restore demo tapes.
 - Desktop colour-scheme reader through the XDG portal, with support for older portals and errors
