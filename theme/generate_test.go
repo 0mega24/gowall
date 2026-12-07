@@ -208,6 +208,31 @@ func TestContextPairKeepsFittingDirections(t *testing.T) {
 	}
 }
 
+// CLIs draw secondary text in white, so on a light background white and bright_white must stay
+// readable; only black in dark mode is free to sit near the background.
+func TestLightWhitesMeetContrast(t *testing.T) {
+	input := make([]Color, 18)
+	input[16] = colorHex(t, "#e4dfe9")
+	input[0] = colorHex(t, "#202028")
+	input[7] = colorHex(t, "#e28c5e")
+	input[15] = colorHex(t, "#ffac7d")
+	source := make([]convert.OKLCH, len(input))
+	for i, c := range input {
+		source[i] = toLCH(c)
+	}
+	output, _ := applyContext(input, source, Context{ANSIContrast: 3}, Light)
+	for _, i := range []int{7, 15} {
+		if ratio := colorRatio(output[i], input[16]); ratio < 3 {
+			t.Errorf("%s contrast = %g (%s), want >=3", SlotNames[i], ratio, output[i].Hex())
+		}
+	}
+	input[16] = colorHex(t, "#1f1e20")
+	output, _ = applyContext(input, source, Context{ANSIContrast: 3}, Dark)
+	if output[0] != input[0] {
+		t.Errorf("dark black moved to %s, want it exempt", output[0].Hex())
+	}
+}
+
 func TestContrastFallsBackToOppositeEndpoint(t *testing.T) {
 	c := colorHex(t, "#f9f1dd")
 	bg := colorHex(t, "#e0e0e0")

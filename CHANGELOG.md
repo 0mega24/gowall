@@ -6,6 +6,8 @@ semantic versioning.
 ## [Unreleased]
 
 ### Fixed
+- Light variant: white and bright_white now meet `ansi_contrast` too, so CLIs that draw
+  secondary text in white stay readable on a light background. Dark black stays exempt.
 - `gowall init` writes `# from example <name>` as the first line of config.toml. `init --list`
   compares only that example, without the `[templates] enabled` line; other configs show plain.
 - TUI apply dialog: the border keeps the frame background, so no shade shows outside the box.

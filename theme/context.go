@@ -58,8 +58,10 @@ func fitContrastLCH(lch convert.OKLCH, c, bg Color, target float64) (Color, floa
 	return fromLCH(lch), l - originalL
 }
 
+// Dark black may sit near the background (CLIs use it as a fill), but light white may not: CLIs
+// draw secondary text in white, so it must stay readable on a light background.
 func contrastExempt(i int, mode Mode) bool {
-	return mode == Dark && i == 0 || mode == Light && (i == 7 || i == 15)
+	return mode == Dark && i == 0
 }
 
 func applyContext(input []Color, source []convert.OKLCH, settings Context, mode Mode) ([]Color, []Diagnostic) {
