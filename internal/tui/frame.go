@@ -18,6 +18,8 @@ const (
 	selection  = "#373b41"
 	yellow     = "#f0c674"
 	blue       = "#81a2be"
+	red        = "#cc6666"
+	green      = "#b5bd68"
 )
 
 func tabs() []string { return []string{"Config", "Adjust", "Palette", "Templates", "Preview"} }
@@ -41,6 +43,11 @@ func (m Model) paint(s, fg, bg string, bold bool) string {
 	}
 	if bg != "" {
 		style = style.Background(lipgloss.Color(bg))
+	}
+	if strings.Contains(s, "\x1b[m") {
+		// An inner reset also ends this style, so open it again after each one.
+		open, _, _ := strings.Cut(style.Render("x"), "x")
+		s = strings.ReplaceAll(s, "\x1b[m", "\x1b[m"+open)
 	}
 	return style.Render(s)
 }
@@ -104,6 +111,9 @@ func (m Model) frame() []string {
 		}
 	}
 	tabrow.WriteString(m.muted("  " + filepath.Base(m.ImagePath) + " · " + string(m.mode)))
+	if m.dirty {
+		tabrow.WriteString(m.paint(" ●", yellow, "", false))
+	}
 	v := m.shown()
 	output := m.muted(" out ") + m.swatches(v.ANSI[:]) + m.muted("  bg ") + m.swatch(v.Background) + m.muted(" fg ") + m.swatch(v.Foreground)
 	stages := []string{"extract", "filter", "match", "pull", "blanket", "per-slot", "relate", "context", "pin"}
@@ -136,19 +146,32 @@ func (m Model) frame() []string {
 	switch m.tab {
 	case 0:
 		body = renderConfig(m)
+	case 1:
+		body = renderAdjust(m)
 	case 2:
 		body = renderPalette(m)
-	case 4:
-		body = renderPreview(m)
+	case 3:
+		body = renderTemplates(m)
 	default:
-		body = bodyRows([]string{m.bold(" " + tabs()[m.tab])})
+		body = renderPreview(m)
 	}
 	rule := m.muted(strings.Repeat("─", 80))
 	rows := []string{tabrow.String(), output, stage.String(), rule}
 	rows = append(rows, body...)
-	rows = append(rows, rule, m.paint(" "+m.status, yellow, "", false), m.keyLine())
+	status := m.paint(" "+m.status, yellow, "", false)
+	if m.inputFor != "" {
+		status = m.bold(" "+m.inputFor+": ") + m.text(m.input+"▏") + m.muted("  enter keeps · esc drops")
+	}
+	rows = append(rows, rule, status, m.keyLine())
 	for i := range rows {
 		rows[i] = fit(rows[i], 80)
+	}
+	if m.dialog != nil {
+		box := m.applyBox()
+		top := (24 - len(box)) / 2
+		for i, line := range box {
+			rows[top+i] = ansi.Cut(rows[top+i], 0, 16) + line + ansi.Cut(rows[top+i], 64, 80)
+		}
 	}
 	if m.help {
 		box := m.helpBox()
@@ -183,7 +206,7 @@ func tabKeys(tab int) [][2]string {
 		{{"← →", "step the selected value"}, {"enter", "type a value, then enter or esc"}, {"o", "open another image"}},
 		{{"l/L c/C h/H", "lightness, chroma, hue  − / +"}, {"s/S", "pull strength  − / +"}, {"r  p  x", "reference, pin, reset slot"}},
 		{{"m", "show dark or light variant"}, {"enter", "copy the selected hex"}},
-		{{"space", "enable or disable"}, {"v", "rendered, source, diff"}, {"u", "update this plugin from GitHub"}},
+		{{"space", "enable or disable"}, {"v", "rendered, source, diff"}},
 		{{"m", "which variant is shown first"}},
 	}[tab]
 }

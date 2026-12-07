@@ -54,3 +54,8 @@ Plan: docs/DESIGN.md, "First milestones".
   commands reuse the decoded image and ignore stale results. Added seven golden frames and a
   help demo tape. Vet passed; all changed packages passed tests. The full test run hit the sandbox Unix-socket
   restriction in the existing appearance tests. Changes remain uncommitted for the orchestrator.
+- 2026-12-06: M7 TUI part 2 (brief 0011, branch `tui2`): Config editing (steps and typed values),
+  Adjust tab with the per-stage trace and slot keys, Templates tab (toggle, rendered, source,
+  diff), save, apply dialog through `engine.ApplyResult`, open image, dirty marker and quit
+  warning. Fixed lost backgrounds after inner ANSI resets. Seven new golden frames; tui, tui-tune
+  and tui-apply tapes (gifs not recorded).

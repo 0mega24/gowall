@@ -1,0 +1,24 @@
+ 1 Config  2 Adjust  3 Palette  4 Templates  5 Preview   forest.png · dark ●    
+ out                                   bg    fg                                 
+ extract › filter › match › pull › blanket › per-slot › relate › context › pin  
+────────────────────────────────────────────────────────────────────────────────
+ stage    setting           value            │ merge_distance                   
+ extract  algorithm           kmeans         │ OKLab ΔE under which two         
+          candidates              24         │ candidates merge; the more       
+          seed                     1         │ frequent one stays. 0.02 is about
+          sample_size            512         │ just noticeable.                 
+ filter   merge_distance     ‹ 0.035 ›       │                                  
+ match    extends                            │ candidates                       
+ pull     strength              0.50         │ 24 extracted → 24 kept           
+          tone_pull             0.50         │                                  
+ blanket  lightness            +0.00         │                                  
+          chroma               +0.00         │                                  
+          hue                     0°         │ largest shares                   
+ relate   brights.L            +0.10         │    #3a903e      6%               
+          brights.C            +0.00         │    #5bef65      6%               
+          brights.H               0°         │    #ea3881     6%                
+ context  fg contrast            4.5         │    #3fb449     5%                
+   ↓ 3 more                                  │                                  
+────────────────────────────────────────────────────────────────────────────────
+ 1 warnings · candidate is far from reference                                   
+ ↑↓ setting  ←→ change  enter type  o image  ctrl+s save  A apply  ? keys       

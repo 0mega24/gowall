@@ -1,0 +1,24 @@
+ 1 Config  2 Adjust  3 Palette  4 Templates  5 Preview   forest.png · dark      
+ out                                   bg    fg                                 
+ extract › filter › match › pull › blanket › per-slot › relate › context › pin  
+────────────────────────────────────────────────────────────────────────────────
+ stage    setting           value            │ algorithm                        
+ extract  algorithm         ‹ kmeans ›       │ How candidate colours are found: 
+          candidates              24         │ kmeans, mediancut or octree.     
+          seed  ┌─ apply ─────────────────────────────────────┐                 
+          sample│ dark variant from forest.png                 │                
+ filter   merge_│                                              │ kept           
+ match    extend│ alacritty  alacritty/gowall.toml  changed    │                
+ pull     streng│ kitty      kitty/gowall.conf      changed    │                
+          tone_p│                                              │                
+ blanket  lightn│ backups and journal first; restore undoes it │                
+          chroma│              y apply      n cancel           │%               
+          hue   └──────────────────────────────────────────────┘%               
+ relate   brights.L            +0.10         │    #ea3881     6%                
+          brights.C            +0.00         │    #3fb449     5%                
+          brights.H               0°         │                                  
+ context  fg contrast            4.5         │                                  
+   ↓ 3 more                                  │                                  
+────────────────────────────────────────────────────────────────────────────────
+ 1 warnings · candidate is far from reference                                   
+ ↑↓ setting  ←→ change  enter type  o image  ctrl+s save  A apply  ? keys       
