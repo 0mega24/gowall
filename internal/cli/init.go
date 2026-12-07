@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -104,6 +106,9 @@ func copyExamples(examples, destination, name string, templates []string) error 
 		if err != nil {
 			return fmt.Errorf("%s: %w", source, err)
 		}
+		if i == 0 && len(templates) > 0 {
+			data = enableTemplates(data, templates)
+		}
 		copies = append(copies, exampleCopy{path, data})
 	}
 	for _, copy := range copies {
@@ -123,6 +128,23 @@ func copyExamples(examples, destination, name string, templates []string) error 
 		}
 	}
 	return nil
+}
+
+func enableTemplates(data []byte, names []string) []byte {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = strconv.Quote(name)
+	}
+	enabled := "[" + strings.Join(quoted, ", ") + "]"
+	empty := regexp.MustCompile(`^([\t ]*enabled[\t ]*=[\t ]*)\[[\t ]*\]([\t ]*(?:#.*)?)$`)
+	lines := strings.Split(string(data), "\n")
+	for i, line := range lines {
+		if match := empty.FindStringSubmatch(line); match != nil {
+			lines[i] = match[1] + enabled + match[2]
+			return []byte(strings.Join(lines, "\n"))
+		}
+	}
+	return append(data, []byte("\n[templates]\nenabled = "+enabled+"\n")...)
 }
 
 func listExamples(w io.Writer, examples, destination string) error {

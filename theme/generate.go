@@ -71,7 +71,7 @@ func Generate(ctx context.Context, img image.Image, r Recipe) (Theme, error) {
 					var guarded bool
 					values[i], guarded = guardHue(values[i], reference.H, referenceHues)
 					if guarded {
-						result.Diagnostics = append(result.Diagnostics, diagnostic("warn", "hue-guard", Pull, tr.Name, "", "hue clamped inside its reference sector"))
+						result.Diagnostics = append(result.Diagnostics, diagnostic("info", "hue-guard", Pull, tr.Name, "", "hue clamped inside its reference sector"))
 					}
 				}
 			case Blanket:

@@ -10,7 +10,11 @@ exec gowall generate $WALLPAPER
 stdout 'black +#[0-9a-f]{6} +#[0-9a-f]{6}'
 stdout 'bg +#[0-9a-f]{6} +#[0-9a-f]{6}'
 stdout 'fg +#[0-9a-f]{6} +#[0-9a-f]{6}'
-stderr 'warn '
+stderr '^warn '
+! stderr '^info '
+exec gowall generate $WALLPAPER -v
+stderr '^info hue-guard '
+stderr '^warn '
 exec gowall generate $WALLPAPER --json
 stdout '"Dark":'
 stdout '"Light":'
@@ -22,6 +26,10 @@ stdout '^light forest.png\n$'
 ! exists out
 ! exists state
 exec gowall apply -n $WALLPAPER
+! stderr '^info '
+exec gowall apply -n --verbose $WALLPAPER
+stderr '^info hue-guard '
+stderr '^warn '
 stdout '^new '$WORK'/out/theme\n$'
 ! exists out
 ! exists state
