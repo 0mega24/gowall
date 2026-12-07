@@ -1,0 +1,28 @@
+Output docs/demo/tui-apply.gif
+Source docs/demo/theme.tape
+Set Height 820 # the TUI needs 24 rows
+
+Hide
+Type "source docs/demo/setup.sh" Enter
+Type "gowall init --templates alacritty,kitty" Enter
+Sleep 1s
+Show
+
+Type "gowall tui ~/Pictures/forest.png" Enter
+Sleep 2s
+Down 4
+Sleep 1s
+Left
+Sleep 2s
+Ctrl+S
+Sleep 2s
+Type "A"
+Sleep 3s
+Type "y"
+Sleep 2s
+Type "q"
+Sleep 1s
+Type "gowall apply ~/Pictures/lake.png" Enter
+Sleep 3s
+Type "gowall restore" Enter
+Sleep 3s

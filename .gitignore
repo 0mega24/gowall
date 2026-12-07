@@ -1,34 +1,10 @@
-# Go build files
 /bin/
-/build/
 /dist/
-*.exe
-*.test
-go-wall
+/result
+/coverage.out
+/coverage.html
+/completions/
 
-# IDE/Editor
-.idea/
-.vscode/
-
-# OS clutter
-.DS_Store
-.docs
-
-# temporary files
-*.tmp
-*.temp
-*.cache
-
-# Local / dev-only
-.dev/
-.dev/testdata/actual/
-
-# E2E / test actual output (generated, not committed)
-testdata/actual/
-
-# Generated documentation (root-level only; internal/cli/docs/ is committed)
-/docs/
-
-# Go workspace files (local multi-module dev only)
-go.work
-go.work.sum
+# Project docs stay local, not in git; only the demo assets for the README are tracked.
+/docs/*
+!/docs/demo/

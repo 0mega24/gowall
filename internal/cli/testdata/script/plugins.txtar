@@ -1,0 +1,48 @@
+# Inspecting an empty lock needs no config or network.
+exec gowall plugin list
+! stdout .
+status 1 gowall plugin add https://github.com/o/r/tree/main/templates
+stderr 'folder links are not supported yet'
+status 1 gowall plugin add http://github.com/o/r/blob/main/a.tmpl
+stderr 'https://github.com'
+status 1 gowall plugin add https://github.com/o/r/blob/main/a.tmpl --name BAD
+stderr 'invalid plugin name'
+mkdir config/gowall
+cp $EXAMPLES/configs/ansi16.toml config/gowall/base.toml
+cp config.toml config/gowall/config.toml
+cp gowall.lock config/gowall/gowall.lock
+exec gowall plugin list
+stdout 'a +aaaaaaa +.*out/theme +yes +missing'
+mkdir cache/gowall/plugins/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+cp a.tmpl cache/gowall/plugins/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a.tmpl
+exec gowall plugin list
+stdout 'a +aaaaaaa +.*out/theme +yes +ok'
+exec gowall apply $WALLPAPER --mode light
+stdout '^new '$WORK'/out/theme\n$'
+cmp out/theme expected
+exec gowall plugin remove a
+exists config/gowall/config.toml.bak
+exists cache/gowall/plugins/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a.tmpl
+exec gowall plugin list
+! stdout .
+status 1 gowall plugin remove a
+stderr 'unknown plugin a'
+-- config.toml --
+extends = 'base.toml'
+[plugins.a]
+source = 'https://github.com/o/r/blob/main/a.tmpl'
+target = '$HOME/../out/theme'
+enabled = true
+-- gowall.lock --
+[plugins.a]
+source = 'https://github.com/o/r/blob/main/a.tmpl'
+commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+sha256 = '6e5a3a2ab1187dc438968232d08363014139cf155fd74035be4af93e70ad49b3'
+-- a.tmpl --
+{{/* gowall
+name = 'a'
+target = '/ignored'
+*/}}
+{{.mode}} {{.image}}
+-- expected --
+light forest.png

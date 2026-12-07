@@ -1,0 +1,32 @@
+exec gowall config path
+stdout '^'$WORK'/config/gowall/config.toml\n$'
+! stderr .
+! exec gowall config check
+stderr 'no config at .*config/gowall/config.toml; run gowall init'
+! stdout .
+mkdir config/gowall
+cp $EXAMPLES/configs/ansi16.toml config/gowall/config.toml
+exec gowall config check
+! stderr .
+stdout 'candidates = 24'
+stdout 'max_iterations = 32'
+stdout 'tone_pull = 0.5'
+stdout 'reference = .#c87b7b.'
+stdout 'mode = .auto.'
+cp stdout config/gowall/config.toml
+exec gowall config check
+! stderr .
+cp bad.toml config/gowall/config.toml
+! exec gowall config check
+stderr 'config.toml:2:.*candidatse'
+! stdout .
+cp invalid.toml config/gowall/config.toml
+! exec gowall config check
+stderr 'slots.black.reference: required'
+! stdout .
+-- bad.toml --
+[process]
+candidatse = 12
+-- invalid.toml --
+[appearance]
+mode = 'dark'

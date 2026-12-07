@@ -1,0 +1,53 @@
+mkdir data/gowall/examples/configs
+cp $EXAMPLES/configs/ansi16.toml data/gowall/examples/configs/ansi16.toml
+cp $EXAMPLES/configs/xterm.toml data/gowall/examples/configs/xterm.toml
+mkdir data/gowall/examples/templates
+cp term.tmpl data/gowall/examples/templates/term.tmpl
+exec gowall init --list
+stdout 'configs/ansi16.toml'
+stdout 'configs/xterm.toml'
+stdout 'templates/term.tmpl'
+! stdout 'same|changed'
+exec gowall init --templates term
+! stderr .
+grep '^enabled = \["term"\] # Template names to render\.$' config/gowall/config.toml
+grep -count=1 '\A# from example ansi16\n' config/gowall/config.toml
+cp config/gowall/config.toml installed-config
+cmp config/gowall/templates/term.tmpl term.tmpl
+# Only the config that config.toml came from is compared, without its enabled line.
+exec gowall init --list
+stdout '^configs/ansi16.toml same$'
+stdout '^configs/xterm.toml$'
+stdout '^templates/term.tmpl same$'
+cp changed.tmpl config/gowall/templates/term.tmpl
+exec gowall init --list
+stdout 'templates/term.tmpl changed'
+! exec gowall init
+stderr 'already exists: .*config/gowall/config.toml'
+cmp config/gowall/config.toml installed-config
+# An existing template must refuse the whole operation before copying the config.
+rm config/gowall/config.toml
+! exec gowall init --config xterm --templates term
+stderr 'already exists: .*templates/term.tmpl'
+! exists config/gowall/config.toml
+cmp config/gowall/templates/term.tmpl changed.tmpl
+rm config/gowall/templates/term.tmpl
+exec gowall init --config xterm
+grep -count=1 '\A# from example xterm\n' config/gowall/config.toml
+exec gowall init --list
+stdout '^configs/xterm.toml same$'
+stdout '^configs/ansi16.toml$'
+cp edited.toml config/gowall/config.toml
+exec gowall init --list
+stdout '^configs/xterm.toml changed$'
+stdout '^configs/ansi16.toml$'
+! exec gowall init --config ../outside
+stderr 'invalid example name'
+-- term.tmpl --
+Test template
+-- changed.tmpl --
+User template
+-- edited.toml --
+# from example xterm
+[process]
+algorithm = "octree"
