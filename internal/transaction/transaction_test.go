@@ -308,7 +308,9 @@ func TestApplyRestoreSpecialMode(t *testing.T) {
 	put(t, target, "old", 0o600)
 	// Unix 02640: Go represents setgid with ModeSetgid, not the Unix bit.
 	want := os.FileMode(0o640) | os.ModeSetgid
-	if err := os.Chmod(target, want); err != nil {
+	if err := os.Chmod(target, want); errors.Is(err, os.ErrPermission) {
+		t.Skip("this filesystem refuses setgid files (the Nix build sandbox does)")
+	} else if err != nil {
 		t.Fatal(err)
 	}
 	checkMode := func(path string) {

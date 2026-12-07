@@ -3,6 +3,9 @@ package cli
 import (
 	"context"
 	"errors"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -56,12 +59,38 @@ func TestScripts(t *testing.T) {
 			e.Setenv("XDG_DATA_HOME", filepath.Join(e.WorkDir, "data"))
 			e.Setenv("XDG_DATA_DIRS", filepath.Join(e.WorkDir, "system"))
 			e.Setenv("EXAMPLES", examples)
-			wallpaper, err := filepath.Abs("../../docs/demo/wallpapers/forest.png")
-			if err != nil {
+			wallpaper := filepath.Join(e.WorkDir, "forest.png")
+			if err := writeWallpaper(wallpaper); err != nil {
 				return err
 			}
 			e.Setenv("WALLPAPER", wallpaper)
 			return nil
 		},
 	})
+}
+
+// writeWallpaper writes a small striped PNG, so the test needs no files outside the package
+// (the Nix build copies only the Go sources).
+func writeWallpaper(path string) error {
+	stripes := []color.NRGBA{
+		{0x2d, 0x5a, 0x2e, 255},
+		{0x6e, 0x4e, 0x2e, 255},
+		{0x1f, 0x6f, 0x8b, 255},
+		{0xdf, 0x6d, 0x35, 255},
+		{0x9c, 0x39, 0x34, 255},
+		{0xc9, 0xee, 0xf0, 255},
+		{0x26, 0x10, 0x24, 255},
+		{0xb8, 0x86, 0x2e, 255},
+	}
+	img := image.NewNRGBA(image.Rect(0, 0, 64, 32))
+	for y := range 32 {
+		for x := range 64 {
+			img.SetNRGBA(x, y, stripes[x*len(stripes)/64])
+		}
+	}
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	return errors.Join(png.Encode(f, img), f.Close())
 }
