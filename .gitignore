@@ -4,3 +4,7 @@
 /coverage.out
 /coverage.html
 /completions/
+
+# Project docs stay local, not in git; only the demo assets for the README are tracked.
+/docs/*
+!/docs/demo/

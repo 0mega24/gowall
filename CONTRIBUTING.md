@@ -36,8 +36,8 @@ govulncheck and `nix flake check`.
 2. Branch names should follow the prefix convention: `feat/`, `fix/`, `chore/`, `docs/`.
 3. Keep changes focused, one logical change per PR.
 4. Add or update tests for any behavior change.
-5. Read `docs/DESIGN.md` first. A change to the config, lock or template header format, the stage
-   order, a new dependency or the project layout needs a decision record in `docs/decisions/`.
+5. Open an issue first for a change to the config, lock or template header format, the stage
+   order, a new dependency or the project layout.
 6. Add user-visible changes to `CHANGELOG.md` under `## [Unreleased]`.
 
 ## Commit messages
