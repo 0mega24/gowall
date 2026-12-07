@@ -31,3 +31,7 @@ Plan: docs/DESIGN.md, "First milestones".
 
 - 2026-12-06: Fixed engine/transaction review findings H1-H4 and M5/M6/M8 with failing
   regression tests first; offline Go 1.27.4 package checks, full tests, and vet pass.
+
+- 2026-12-06: M4 appearance: portal colour-scheme reader, legacy Read fallback, parser and private
+  bus tests. Parser and no-bus tests and go vet pass; sandbox socket restrictions block portal
+  integration. Installed golangci-lint targets Go 1.26 and cannot lint this Go 1.27 module.
