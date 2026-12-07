@@ -3,22 +3,36 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 
 	"github.com/spf13/cobra"
 
+	"github.com/0mega24/gowall/v3/internal/transaction"
 	"github.com/0mega24/gowall/v3/internal/version"
 )
 
 // Run executes the command line args and returns the process exit code.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	root := newRoot()
+	executed := false
+	root.PersistentPreRun = func(*cobra.Command, []string) { executed = true }
 	root.SetArgs(args)
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	if err := root.ExecuteContext(ctx); err != nil {
 		_, _ = fmt.Fprintln(stderr, "gowall:", err) // a failed write to stderr has nowhere left to go
+		if errors.Is(err, transaction.ErrConflict) {
+			return 3
+		}
+		if errors.Is(err, transaction.ErrPartial) {
+			return 4
+		}
+		var usage *usageError
+		if !executed || errors.As(err, &usage) {
+			return 2
+		}
 		return 1
 	}
 	return 0
@@ -41,6 +55,8 @@ func newRoot() *cobra.Command {
 			return err
 		},
 	})
-	root.AddCommand(newConfig(), newInit())
+	root.AddCommand(newConfig(), newInit(), newGenerate(), newTemplate(), newApply(), newRestore())
 	return root
 }
+
+type usageError struct{ error }

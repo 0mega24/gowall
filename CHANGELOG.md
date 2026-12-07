@@ -6,6 +6,8 @@ semantic versioning.
 ## [Unreleased]
 
 ### Added
+- Image generation and local template list/render commands, dry-run apply, journaled writes with
+  backups, and restore with conflict checks. Added init, generate, apply, and restore demo tapes.
 - Strict TOML config loading, defaults, file inheritance, atomic saves with backups, and capture.
   Shipped ansi16 and xterm examples, `gowall init`, and `gowall config path|check`.
 - Strict template headers and theme rendering, with example themes for Alacritty, kitty, Ghostty,
