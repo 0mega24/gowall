@@ -22,7 +22,7 @@ func TestVersion(t *testing.T) {
 
 func TestUnknownCommand(t *testing.T) {
 	code, out, errOut := run("nope")
-	if code != 1 || out != "" || !strings.Contains(errOut, `unknown command "nope"`) {
-		t.Errorf("Run(nope) = %d, %q, %q; want 1, \"\", unknown command", code, out, errOut)
+	if code != 2 || out != "" || !strings.Contains(errOut, `unknown command "nope"`) {
+		t.Errorf("Run(nope) = %d, %q, %q; want 2, \"\", unknown command", code, out, errOut)
 	}
 }

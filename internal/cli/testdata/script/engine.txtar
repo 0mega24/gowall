@@ -1,0 +1,103 @@
+# Read commands need a config and do not create state.
+status 1 gowall generate $WALLPAPER
+stderr 'no config at .*; run gowall init'
+mkdir config/gowall/templates
+cp $EXAMPLES/configs/ansi16.toml config/gowall/base.toml
+cp config.toml config/gowall/config.toml
+cp one.tmpl config/gowall/templates/one.tmpl
+cp disabled.tmpl config/gowall/templates/disabled.tmpl
+exec gowall generate $WALLPAPER
+stdout 'black +#[0-9a-f]{6} +#[0-9a-f]{6}'
+stdout 'bg +#[0-9a-f]{6} +#[0-9a-f]{6}'
+stdout 'fg +#[0-9a-f]{6} +#[0-9a-f]{6}'
+stderr 'warn '
+exec gowall generate $WALLPAPER --json
+stdout '"Dark":'
+stdout '"Light":'
+exec gowall template list
+stdout 'one +.*out/theme +yes'
+stdout 'disabled +.*disabled +no'
+exec gowall template render disabled $WALLPAPER --mode light
+stdout '^light forest.png\n$'
+! exists out
+! exists state
+exec gowall apply -n $WALLPAPER
+stdout '^new '$WORK'/out/theme\n$'
+! exists out
+! exists state
+exec gowall apply $WALLPAPER
+stdout '^new '$WORK'/out/theme\n$'
+stderr 'include theme'
+cp stdout apply-output
+exists out/theme
+exec gowall apply $WALLPAPER
+stdout '^unchanged '$WORK'/out/theme\n$'
+! stderr 'include theme'
+exec gowall restore
+! stdout .
+exec gowall restore
+stdout '^removed '$WORK'/out/theme\n$'
+cp stdout restore-output
+! exists out/theme
+cp edited out/theme
+exec gowall apply $WALLPAPER
+stdout '^changed '$WORK'/out/theme\n$'
+exec gowall restore
+stdout '^restored '$WORK'/out/theme\n$'
+cmp out/theme edited
+rm out/theme
+exec gowall apply $WALLPAPER
+cp edited out/theme
+status 3 gowall restore
+stderr 'restore conflict: .*out/theme'
+cmp out/theme edited
+status 2 gowall generate
+status 2 gowall generate $WALLPAPER --mode auto
+status 2 gowall apply --bad
+status 1 gowall template render missing $WALLPAPER
+stderr 'template.*missing'
+exec gowall template render one $WALLPAPER
+cp stdout out/theme
+exec gowall restore
+! exists out/theme
+# An error after one write returns 4; restore recovers the completed target.
+cp partial.toml config/gowall/config.toml
+cp blocked.tmpl config/gowall/templates/blocked.tmpl
+mkdir locked
+chmod 0500 locked
+status 4 gowall apply $WALLPAPER
+stderr 'partial apply'
+exists out/theme
+exec gowall restore
+stdout '^removed '$WORK'/out/theme\n$'
+! exists out/theme
+chmod 0700 locked
+-- config.toml --
+extends = 'base.toml'
+[templates]
+enabled = ['one']
+-- one.tmpl --
+{{/* gowall
+name = 'one'
+target = '$HOME/../out/theme'
+include = 'include theme'
+*/}}
+{{.mode}} {{.image}}
+-- disabled.tmpl --
+{{/* gowall
+name = 'disabled'
+target = '$HOME/../out/disabled'
+*/}}
+{{.mode}} {{.image}}
+-- edited --
+user edit
+-- partial.toml --
+extends = 'base.toml'
+[templates]
+enabled = ['one', 'blocked']
+-- blocked.tmpl --
+{{/* gowall
+name = 'blocked'
+target = '$HOME/../locked/theme'
+*/}}
+{{.mode}}

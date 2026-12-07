@@ -1,0 +1,286 @@
+// Package engine coordinates generation, template plans and journaled changes.
+package engine
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"image"
+	_ "image/gif"  // Register GIF decoding for Generate.
+	_ "image/jpeg" // Register JPEG decoding for Generate.
+	_ "image/png"  // Register PNG decoding for Generate.
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/0mega24/gowall/v3/config"
+	"github.com/0mega24/gowall/v3/internal/templates"
+	"github.com/0mega24/gowall/v3/internal/transaction"
+	"github.com/0mega24/gowall/v3/theme"
+)
+
+func ResolveMode(f config.File, override string) (theme.Mode, error) {
+	mode := override
+	if mode == "" {
+		mode = f.Appearance.Mode
+	}
+	// M5 adds the desktop portal for auto mode.
+	if mode == "auto" {
+		mode = "dark"
+	}
+	if mode != "dark" && mode != "light" {
+		return "", fmt.Errorf("mode: must be dark or light")
+	}
+	return theme.Mode(mode), nil
+}
+
+type Engine struct {
+	configPath string
+	stateDir   string
+	getenv     func(string) string
+}
+type Result struct {
+	File      config.File
+	Theme     theme.Theme
+	ImagePath string
+}
+
+func New(configPath, stateDir string, getenv func(string) string) *Engine {
+	return &Engine{configPath, stateDir, getenv}
+}
+
+func (e *Engine) Plan(res Result, mode theme.Mode) ([]transaction.Write, error) {
+	if len(res.File.Templates.Enabled) == 0 {
+		return nil, nil
+	}
+	loaded, err := templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))
+	if err != nil {
+		return nil, err
+	}
+	byName := make(map[string]templates.Template, len(loaded))
+	for _, t := range loaded {
+		byName[t.Name] = t
+	}
+	targets := make(map[string]string, len(res.File.Templates.Enabled))
+	writes := make([]transaction.Write, 0, len(res.File.Templates.Enabled))
+	data := templates.Data(res.Theme, mode, filepath.Base(res.ImagePath))
+	for _, name := range res.File.Templates.Enabled {
+		t, ok := byName[name]
+		if !ok {
+			return nil, fmt.Errorf("enabled template %q is missing", name)
+		}
+		if target, ok := res.File.Templates.Targets[name]; ok {
+			t.Target = target
+		}
+		target, err := t.ExpandTarget(e.getenv)
+		if err != nil {
+			return nil, err
+		}
+		target, err = filepath.Abs(target)
+		if err != nil {
+			return nil, err
+		}
+		resolved, err := transaction.Resolve(target)
+		if err != nil {
+			return nil, err
+		}
+		if previous, ok := targets[resolved]; ok {
+			return nil, fmt.Errorf("duplicate target %s: %s and %s", target, previous, name)
+		}
+		targets[resolved] = name
+		rendered, err := t.Render(data)
+		if err != nil {
+			return nil, err
+		}
+		writes = append(writes, transaction.Write{Target: target, Data: rendered, Template: name})
+	}
+	return writes, nil
+}
+
+type Target struct {
+	Target   string
+	Template string
+	Status   string
+	Include  string
+}
+type Report struct {
+	Targets     []Target
+	Mode        theme.Mode
+	Diagnostics []theme.Diagnostic
+}
+
+func (e *Engine) Generate(ctx context.Context, imagePath string) (Result, error) {
+	if err := ctx.Err(); err != nil {
+		return Result{}, err
+	}
+	f, err := config.Load(e.configPath)
+	if err != nil {
+		if _, statErr := os.Stat(e.configPath); errors.Is(statErr, os.ErrNotExist) {
+			return Result{}, fmt.Errorf("no config at %s; run gowall init", e.configPath)
+		}
+		return Result{}, err
+	}
+	recipe, err := f.Recipe()
+	if err != nil {
+		return Result{}, fmt.Errorf("%s: %w", e.configPath, err)
+	}
+	file, err := os.Open(imagePath) //nolint:gosec // The caller selects the wallpaper to decode.
+	if err != nil {
+		return Result{}, err
+	}
+	img, _, decodeErr := image.Decode(file)
+	if err := errors.Join(decodeErr, file.Close()); err != nil {
+		return Result{}, fmt.Errorf("%s: %w", imagePath, err)
+	}
+	th, err := theme.Generate(ctx, img, recipe)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{File: f, Theme: th, ImagePath: imagePath}, nil
+}
+
+func (e *Engine) Apply(ctx context.Context, imagePath, override string, dryRun bool) (Report, error) {
+	res, err := e.Generate(ctx, imagePath)
+	if err != nil {
+		return Report{}, err
+	}
+	mode, err := ResolveMode(res.File, override)
+	if err != nil {
+		return Report{}, err
+	}
+	writes, err := e.Plan(res, mode)
+	if err != nil {
+		return Report{}, err
+	}
+	report := Report{Mode: mode, Diagnostics: res.Theme.Diagnostics}
+	if dryRun {
+		for _, w := range writes {
+			old, err := os.ReadFile(w.Target)
+			if err != nil && !errors.Is(err, os.ErrNotExist) {
+				return report, err
+			}
+			status := "new"
+			if err == nil {
+				status = "changed"
+				if bytes.Equal(old, w.Data) {
+					status = "unchanged"
+				}
+			}
+			report.Targets = append(report.Targets, Target{Target: w.Target, Template: w.Template, Status: status})
+		}
+		return report, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return report, err
+	}
+	// Resolve include hints before the first write, so a read error cannot follow a successful apply.
+	hints := make(map[string]string)
+	if len(writes) > 0 {
+		loaded, err := templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))
+		if err != nil {
+			return report, err
+		}
+		for _, t := range loaded {
+			hints[t.Name] = t.Include
+		}
+	}
+	j, err := transaction.Apply(e.stateDir, writes)
+	report.Targets = nil
+	for _, entry := range j.Entries {
+		report.Targets = append(report.Targets, Target{Target: entry.Target, Template: entry.Template, Status: entry.Status})
+	}
+	if err != nil {
+		return report, err
+	}
+	for i := range report.Targets {
+		if report.Targets[i].Status == "new" {
+			report.Targets[i].Include = hints[report.Targets[i].Template]
+		}
+	}
+	return report, nil
+}
+
+func (e *Engine) Restore(ctx context.Context) (Report, error) {
+	if err := ctx.Err(); err != nil {
+		return Report{}, err
+	}
+	j, err := transaction.Restore(e.stateDir)
+	if err != nil {
+		return Report{}, err
+	}
+	report := Report{}
+	for _, entry := range j.Entries {
+		if entry.Status == "unchanged" || entry.Status == "skipped" {
+			continue
+		}
+		status := "removed"
+		if entry.Existed {
+			status = "restored"
+		}
+		report.Targets = append(report.Targets, Target{Target: entry.Target, Template: entry.Template, Status: status})
+	}
+	return report, nil
+}
+
+type Template struct {
+	Name    string
+	Target  string
+	Enabled bool
+	Include string
+}
+
+func (e *Engine) Templates() ([]Template, error) {
+	f, err := config.Load(e.configPath)
+	if err != nil {
+		if _, statErr := os.Stat(e.configPath); errors.Is(statErr, os.ErrNotExist) {
+			return nil, fmt.Errorf("no config at %s; run gowall init", e.configPath)
+		}
+		return nil, err
+	}
+	loaded, err := templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	result := make([]Template, 0, len(loaded))
+	for _, t := range loaded {
+		if target, ok := f.Templates.Targets[t.Name]; ok {
+			t.Target = target
+		}
+		target, err := t.ExpandTarget(e.getenv)
+		if err != nil {
+			return nil, err
+		}
+		target, err = filepath.Abs(target)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, Template{Name: t.Name, Target: target, Enabled: slices.Contains(f.Templates.Enabled, t.Name), Include: t.Include})
+	}
+	return result, nil
+}
+
+func (e *Engine) Render(ctx context.Context, name, imagePath, override string) ([]byte, []theme.Diagnostic, error) {
+	res, err := e.Generate(ctx, imagePath)
+	if err != nil {
+		return nil, nil, err
+	}
+	mode, err := ResolveMode(res.File, override)
+	if err != nil {
+		return nil, nil, err
+	}
+	loaded, err := templates.Load(filepath.Join(filepath.Dir(e.configPath), "templates"))
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, t := range loaded {
+		if t.Name == name {
+			data, err := t.Render(templates.Data(res.Theme, mode, filepath.Base(imagePath)))
+			return data, res.Theme.Diagnostics, err
+		}
+	}
+	return nil, nil, fmt.Errorf("template %q is missing", name)
+}
