@@ -50,11 +50,13 @@ func (m Model) dialogKey(k string) (tea.Model, tea.Cmd) {
 
 func (m Model) applyBox() []string {
 	const w = 48
+	// The border keeps the frame background: a shaded border cell shows shade outside its line.
+	side := m.paint("│", dim, background, false)
 	line := func(s string) string {
-		return m.paint(fit(m.muted("│ ")+s, w-1)+m.muted("│"), foreground, selection, false)
+		return side + m.paint(fit(" "+s, w-2), foreground, selection, false) + side
 	}
 	rows := []string{
-		m.paint(fit(m.muted("┌─ ")+m.bold("apply")+m.muted(" "+strings.Repeat("─", w-10)+"┐"), w), foreground, selection, false),
+		m.paint(fit(m.muted("┌─ ")+m.bold("apply")+m.muted(" "+strings.Repeat("─", w-10)+"┐"), w), foreground, background, false),
 		line(m.text(fmt.Sprintf("%s variant from %s", m.dialog.Mode, filepath.Base(m.ImagePath)))),
 		line(""),
 	}
@@ -76,6 +78,6 @@ func (m Model) applyBox() []string {
 	}
 	rows = append(rows, line(""), line(m.muted("backups and journal first; restore undoes it")),
 		line(m.text("             ")+m.bold("y")+m.text(" apply      ")+m.bold("n")+m.text(" cancel")),
-		m.paint("└"+strings.Repeat("─", w-2)+"┘", dim, selection, false))
+		m.paint("└"+strings.Repeat("─", w-2)+"┘", dim, background, false))
 	return rows
 }

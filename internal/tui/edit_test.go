@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -254,6 +255,67 @@ func TestApplyDialog(t *testing.T) {
 	if m.dialog != nil || m.status != "applied 2 files · gowall restore undoes" {
 		t.Fatalf("status = %q", m.status)
 	}
+}
+
+// TestApplyDialogCells checks that the dialog changes only its own cells and that its border
+// cells keep the frame background: a shaded border cell shows half a cell of shade outside the
+// line, which reads as an extra column and row.
+func TestApplyDialogCells(t *testing.T) {
+	m, _ := workshop(t)
+	m = send(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+	under := cells(m.View().Content)
+	m = press(m, "A")
+	over := cells(m.View().Content)
+	box := m.applyBox()
+	top, bottom := (24-len(box))/2, (24-len(box))/2+len(box)-1
+	frameBg := "48;2;29;31;33"
+	for y := range over {
+		for x := range over[y] {
+			inBox := y >= top && y <= bottom && x >= 16 && x < 64
+			c := over[y][x]
+			switch {
+			case !inBox && c != under[y][x]:
+				t.Errorf("cell %d,%d outside the box is %+v, want %+v", x, y, c, under[y][x])
+			case inBox && (y == top || y == bottom || x == 16 || x == 63) && c.bg != frameBg:
+				t.Errorf("border cell %d,%d %q has background %q, want %q", x, y, c.r, c.bg, frameBg)
+			case inBox && y > top && y < bottom && x > 16 && x < 63 && c.bg == frameBg:
+				t.Errorf("inner cell %d,%d is not shaded", x, y)
+			}
+		}
+	}
+}
+
+type cell struct {
+	r  rune
+	bg string
+}
+
+// cells splits a coloured frame into rows of cells with the background each one is drawn on.
+func cells(frame string) [][]cell {
+	var rows [][]cell
+	for line := range strings.SplitSeq(frame, "\n") {
+		var row []cell
+		bg := ""
+		for i := 0; i < len(line); {
+			if strings.HasPrefix(line[i:], "\x1b[") {
+				end := strings.IndexByte(line[i:], 'm')
+				params := line[i+2 : i+end]
+				if params == "" {
+					bg = ""
+				}
+				if _, after, ok := strings.Cut(params, "48;2;"); ok {
+					bg = "48;2;" + strings.Join(strings.SplitN(after, ";", 4)[:3], ";")
+				}
+				i += end + 1
+				continue
+			}
+			r, size := utf8.DecodeRuneInString(line[i:])
+			row = append(row, cell{r, bg})
+			i += size
+		}
+		rows = append(rows, row)
+	}
+	return rows
 }
 
 func TestTemplateKeys(t *testing.T) {
