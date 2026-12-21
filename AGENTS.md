@@ -24,8 +24,8 @@ Dev environment: the Nix flake (`nix develop`, or direnv). The make verbs enter 
 | `make clean` | remove bin/, dist/, coverage, result |
 
 - One package: `nix develop -c go test ./internal/<pkg>/`.
-- After a go.mod change: `make tidy`, then set a new `vendorHash` in nix/package.nix
-  (`make nix-vendor-hash` prints the steps).
+- After a go.mod change: `make tidy`, then a new `vendorHash` in nix/package.nix
+  (`make nix-vendor-hash` writes it).
 - Pinned Go tools are in go.tool.mod (`go tool -modfile=go.tool.mod <tool>`). Other tools come
   from the dev shell.
 
