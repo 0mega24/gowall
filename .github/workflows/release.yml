@@ -30,7 +30,7 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
           fetch-depth: 0 # goreleaser reads the tags for the changelog
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: nix develop -c make check
       - run: nix develop -c make release
         env:
