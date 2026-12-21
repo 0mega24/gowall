@@ -1,10 +1,16 @@
 # Release on a v* tag: `make check`, then goreleaser makes a DRAFT GitHub release with the
 # archives, .deb, .rpm and pacman packages and checksums. A person reads it and publishes it.
+# The Deps workflow calls it for the patch tags it makes.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
 
 permissions: {}
 
@@ -21,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
           fetch-depth: 0 # goreleaser reads the tags for the changelog
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5

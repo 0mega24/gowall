@@ -1,0 +1,71 @@
+# Dependabot PRs: sync what Dependabot cannot (go.tool.mod, the Nix vendorHash), run the CI gates,
+# merge, tag the next patch version and build its draft release. All of it is in this one
+# workflow, because a push, merge or tag made with GITHUB_TOKEN starts no other workflow.
+name: Deps
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+# One merge and tag at a time, so two PRs never take the same version.
+concurrency:
+  group: deps
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # push the sync commit, merge and tag
+      pull-requests: write # merge the PR
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0 # tags for the next version
+          persist-credentials: true # zizmor: ignore[artipacked] the sync commit is pushed
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - name: Sync go.tool.mod and vendorHash
+        run: |
+          nix develop -c make tidy nix-vendor-hash
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add go.mod go.sum go.tool.mod go.tool.sum nix/package.nix
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deps): sync go.tool.mod and vendorHash"
+            git push
+          fi
+      - name: Gate (the CI lanes)
+        run: |
+          nix develop -c make check
+          nix develop -c make test-race vuln
+          nix flake check
+      - name: Merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge "$PR" --merge --match-head-commit "$(git rev-parse HEAD)"
+      - name: Tag the next patch version
+        id: tag
+        run: |
+          git fetch -q origin main --tags
+          last=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
+          IFS=. read -r major minor patch <<<"${last#v}"
+          next="v$major.$minor.$((patch + 1))"
+          git tag -a "$next" -m "gowall ${next#v}" origin/main
+          git push origin "$next"
+          echo "tag=$next" >>"$GITHUB_OUTPUT"
+
+  release:
+    needs: merge
+    permissions:
+      contents: write # create the draft release and upload its files
+    uses: ./.github/workflows/release.yml # zizmor: ignore[self-repository] actionlint 1.7 rejects $/
+    with:
+      tag: ${{ needs.merge.outputs.tag }}
