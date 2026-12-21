@@ -3,10 +3,17 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # shortcut: Go 1.27.5 (stdlib security fixes) is in nixos-26.05 but not yet in unstable; drop
+    # this input and goOverlay once unstable has it.
+    nixpkgs-go.url = "github:NixOS/nixpkgs/nixos-26.05";
   };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      nixpkgs-go,
+    }:
     let
       inherit (nixpkgs) lib;
       # Linux only: the appearance portal and the themed apps are Linux desktop programs.
@@ -14,7 +21,17 @@
         "x86_64-linux"
         "aarch64-linux"
       ];
-      forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      goOverlay =
+        _final: prev:
+        let
+          inherit (nixpkgs-go.legacyPackages.${prev.stdenv.hostPlatform.system}) go_1_27;
+        in
+        {
+          go_latest = go_1_27;
+          buildGoLatestModule = prev.buildGoLatestModule.override { go = go_1_27; };
+        };
+      forAllSystems =
+        f: lib.genAttrs systems (system: f (nixpkgs.legacyPackages.${system}.extend goOverlay));
 
       # One version source: internal/version/VERSION (also embedded in the Go binary).
       baseVersion = lib.fileContents ./internal/version/VERSION;

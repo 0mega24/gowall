@@ -16,6 +16,10 @@ import (
 	"slices"
 	"time"
 
+	_ "golang.org/x/image/bmp"  // Register BMP decoding for Generate.
+	_ "golang.org/x/image/tiff" // Register TIFF decoding for Generate.
+	_ "golang.org/x/image/webp" // Register WebP decoding for Generate.
+
 	"github.com/0mega24/gowall/v3/config"
 	"github.com/0mega24/gowall/v3/internal/appearance"
 	"github.com/0mega24/gowall/v3/internal/plugins"
@@ -194,6 +198,9 @@ func DecodeImage(path string) (image.Image, error) {
 		return nil, err
 	}
 	img, _, decodeErr := image.Decode(file)
+	if errors.Is(decodeErr, image.ErrFormat) {
+		decodeErr = errors.New("unsupported image format (gowall reads JPEG, PNG, GIF, WebP, BMP and TIFF)")
+	}
 	if err := errors.Join(decodeErr, file.Close()); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
