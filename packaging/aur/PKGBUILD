@@ -1,6 +1,6 @@
 # Maintainer: 0mega24 <0mega24@users.noreply.github.com>
 pkgname=gowall
-pkgver=3.0.0
+pkgver=3.1.0
 pkgrel=1
 pkgdesc='One wallpaper in, a whole desktop of colours out'
 arch=('x86_64' 'aarch64')
@@ -9,7 +9,7 @@ license=('Apache-2.0')
 depends=('glibc')
 makedepends=('go')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('7044fe94b4466c33373d3e185395d4a3c43b9c7f5554986ce3c6dc7ad396790d')
+sha256sums=('9291ab9ff5e4129aab444d50114d25914362e440c538ff933dba47c95a48da51')
 
 build() {
   cd "$pkgname-$pkgver"
