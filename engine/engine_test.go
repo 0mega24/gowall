@@ -292,3 +292,21 @@ func TestApplyLastImage(t *testing.T) {
 		t.Fatalf("failed apply changed last-image: %q, %v", got, err)
 	}
 }
+
+func TestDecodeImageFormats(t *testing.T) {
+	for _, name := range []string{"forest.webp", "lossless.webp", "forest.bmp", "forest.tiff", "webp-named.jpg"} {
+		t.Run(name, func(t *testing.T) {
+			img, err := DecodeImage(filepath.Join("testdata", name))
+			if err != nil || img.Bounds().Dx() != 16 {
+				t.Fatalf("DecodeImage = %v, %v", img, err)
+			}
+		})
+	}
+	bad := filepath.Join(t.TempDir(), "art.avif")
+	if err := os.WriteFile(bad, []byte("not an image"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecodeImage(bad); err == nil || !strings.Contains(err.Error(), "unsupported image format") {
+		t.Fatalf("DecodeImage(unknown) = %v", err)
+	}
+}

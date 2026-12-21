@@ -5,6 +5,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+- Wallpapers in WebP (lossy and lossless), BMP and TIFF. The format comes from the file
+  contents, so a WebP file with a .jpg name works too. An unknown format now says which
+  formats gowall reads.
+
 ## [3.0.0] - 2026-12-06
 
 ### Fixed
