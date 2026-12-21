@@ -5,6 +5,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-21
+
 ### Added
 - Wallpapers in WebP (lossy and lossless), BMP and TIFF. The format comes from the file
   contents, so a WebP file with a .jpg name works too. An unknown format now says which
