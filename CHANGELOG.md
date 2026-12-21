@@ -10,6 +10,9 @@ semantic versioning.
   contents, so a WebP file with a .jpg name works too. An unknown format now says which
   formats gowall reads.
 
+### Security
+- Built with Go 1.27.5, which fixes standard library flaws in net/http and encoding/json.
+
 ## [3.0.0] - 2026-12-06
 
 ### Fixed
