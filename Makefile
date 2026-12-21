@@ -199,9 +199,12 @@ nix-check: ## Run nix flake check
 	nix flake check -L
 
 .PHONY: nix-vendor-hash
-nix-vendor-hash: ## Print the steps to get the new vendorHash after go.mod changes
-	@echo "Set vendorHash = lib.fakeHash in nix/package.nix, then run:"
-	@echo "  nix build .#default 2>&1 | grep 'got:'"
+nix-vendor-hash: ## Write the new vendorHash into nix/package.nix after go.mod changes
+	sed -i 's|vendorHash = "sha256-[^"]*";|vendorHash = lib.fakeHash;|' nix/package.nix
+	hash=$$(nix build .#default --no-link 2>&1 | sed -n 's/^ *got: *//p' || true)
+	if [[ -z $$hash ]]; then git checkout nix/package.nix; echo "vendorHash unchanged"; exit 0; fi
+	sed -i "s|vendorHash = lib.fakeHash;|vendorHash = \"$$hash\";|" nix/package.nix
+	echo "vendorHash = $$hash"
 
 ##@ Release
 .PHONY: snapshot

@@ -75,8 +75,8 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'go.tool.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('go.sum', 'go.tool.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - if: needs.changes.outputs.code == 'true'
         run: nix develop -c make check
       - if: needs.changes.outputs.code != 'true'
@@ -102,8 +102,8 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-race-${{ runner.os }}-${{ hashFiles('go.sum', 'go.tool.sum') }}
-          restore-keys: go-race-${{ runner.os }}-
+          key: go-race-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('go.sum', 'go.tool.sum') }}
+          restore-keys: go-race-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - run: nix develop -c make test-race vuln
 
   # The package builds and its tests pass; Nix files are formatted.
