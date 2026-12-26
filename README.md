@@ -1,15 +1,21 @@
 # gowall
 
-One wallpaper in, a whole desktop of colours out. gowall is for people on Linux who want their
-terminals and desktop apps in the colours of the wallpaper, with text they can still read.
-
-It turns an image into 16 ANSI colours, a background, a foreground and named extras through a
-config you build once. Templates write them into your apps. A colour of a given character always
-lands in the same slot.
+**One wallpaper in, a whole desktop of colours out.** For people on Linux who want their terminals and desktop apps in the colours of
+the wallpaper, with text they can still read.
 
 ![gowall apply -n previews the files for lake.png, then gowall apply writes the alacritty and kitty colour files and prints the include lines to add](docs/demo/apply.gif)
 
-Documentation: [docs.omega24.dev/gowall](https://docs.omega24.dev/gowall/)
+**Docs: [docs.omega24.dev/gowall](https://docs.omega24.dev/gowall/)**
+
+## What it does
+
+It turns an image into 16 ANSI colours, a background, a foreground and named extras, through a config you build once.
+
+- **Red stays red.** A colour of a given character always lands in the same slot: [why](https://docs.omega24.dev/gowall/why/).
+- **Text you can read.** It moves lightness until your minimum contrast is met, in a dark and a light variant.
+- **Templates write the colours into your apps**: alacritty, foot, ghostty, GTK, kitty, rofi, waybar, the shell, and your own.
+- **Safe to try.** `apply -n` shows the files first, and `restore` undoes the last apply.
+- **A workshop in the terminal**, `gowall tui`, shows each change to the config on the wallpaper at once.
 
 ## Install
 
@@ -41,7 +47,9 @@ gowall apply lake.png                     # write them; prints the lines to add 
 gowall restore                            # undo the last apply
 ```
 
-## Status and limits
+## Status
+
+gowall is at version 3.
 
 - Linux only.
 - gowall writes files. It does not set the wallpaper or reload your apps.
@@ -49,16 +57,14 @@ gowall restore                            # undo the last apply
 
 ## Docs
 
-- [Install](https://docs.omega24.dev/gowall/install/)
-- [Quick start](https://docs.omega24.dev/gowall/quick-start/)
-- [Why gowall](https://docs.omega24.dev/gowall/why/)
+- [Quick start](https://docs.omega24.dev/gowall/quick-start/): from a wallpaper to coloured apps, and back
+- [Why gowall](https://docs.omega24.dev/gowall/why/): how the colours are made
 - [The workshop](https://docs.omega24.dev/gowall/workshop/): tune colours on the wallpaper
-- [Templates](https://docs.omega24.dev/gowall/templates/)
-- [Plugins](https://docs.omega24.dev/gowall/plugins/)
-- [Config](https://docs.omega24.dev/gowall/config/)
-- [Commands](https://docs.omega24.dev/gowall/commands/)
+- [Templates](https://docs.omega24.dev/gowall/templates/): the examples, and how to write your own
+- [Plugins](https://docs.omega24.dev/gowall/plugins/): templates and configs from GitHub, pinned
+- [Config](https://docs.omega24.dev/gowall/config/) and [commands](https://docs.omega24.dev/gowall/commands/): every setting and option
 
-## Build from source
+## Build and contribute
 
 ```sh
 git clone https://github.com/0mega24/gowall && cd gowall
@@ -70,7 +76,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache-2.0, see [LICENSE](LICENSE).
 
 **AI use.** gowall 3 is written with the help of Claude, an AI coding assistant made by Anthropic.
 The author directs the work, reviews each change for function and intent, and decides what goes
