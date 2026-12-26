@@ -1,6 +1,6 @@
 # Demo recordings
 
-The gifs in the README are recorded with [vhs](https://github.com/charmbracelet/vhs) from the
+The gifs in the README and in the docs pages are recorded with [vhs](https://github.com/charmbracelet/vhs) from the
 `*.tape` files in this folder.
 
 ## Record

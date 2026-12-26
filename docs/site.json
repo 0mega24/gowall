@@ -1,0 +1,33 @@
+{
+  "title": "gowall",
+  "description": "One wallpaper in, a whole desktop of colours out.",
+  "headline": "One wallpaper, every app in its colours",
+  "intro": "gowall turns an image into 16 terminal colours, a background and a foreground, and writes them into your apps. Each slot keeps its character from one wallpaper to the next.",
+  "demo": "gowall apply shows and then writes the colour files for Alacritty and kitty from one picture",
+  "chapters": [
+    {
+      "title": "Start here",
+      "pages": [
+        { "page": "install", "about": "Nix, a package or Go" },
+        { "page": "quick-start", "about": "Look, apply, undo" },
+        { "page": "why", "about": "How it picks colours" }
+      ]
+    },
+    {
+      "title": "Make it yours",
+      "pages": [
+        { "page": "workshop", "about": "Tune on the wallpaper" },
+        { "page": "templates", "about": "Colours for any app" },
+        { "page": "plugins", "about": "Pinned files from GitHub" }
+      ]
+    },
+    {
+      "title": "Look it up",
+      "pages": [
+        { "page": "config", "about": "Every key" },
+        { "page": "commands", "about": "Commands and exit codes" },
+        { "page": "../CHANGELOG.md", "title": "Changes", "about": "What is new" }
+      ]
+    }
+  ]
+}

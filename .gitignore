@@ -5,6 +5,16 @@
 /coverage.html
 /completions/
 
-# Project docs stay local, not in git; only the demo assets for the README are tracked.
+# Notes stay local, not in git; the pages of docs.omega24.dev and the demo assets are tracked.
 /docs/*
 !/docs/demo/
+!/docs/brand/
+!/docs/site.json
+!/docs/commands.md
+!/docs/config.md
+!/docs/install.md
+!/docs/plugins.md
+!/docs/quick-start.md
+!/docs/templates.md
+!/docs/why.md
+!/docs/workshop.md
