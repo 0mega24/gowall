@@ -5,6 +5,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+- The long reference moved from the README to the pages in `docs/`, with new sections on config keys,
+  files and diagnostics.
+
 ## [3.1.0] - 2026-12-21
 
 ### Added

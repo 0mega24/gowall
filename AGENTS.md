@@ -30,7 +30,8 @@ Dev environment: the Nix flake (`nix develop`, or direnv). The make verbs enter 
   from the dev shell.
 
 ## Folder map
-docs/ is local only (ignored by git, except docs/demo). The locked tree is in docs/DESIGN.md ("Locked project structure"). In short:
+docs/ holds the public pages (site.json and its *.md, brand/) and docs/demo; the rest is local
+only. A new page needs its line in .gitignore. The locked tree is in docs/DESIGN.md ("Locked project structure"). In short:
 - `cmd/gowall/` – main only. `internal/cli/` – cobra commands. `internal/tui/` – Bubble Tea v2.
 - `theme/`, `config/`, `engine/` – the public Go API (planned): pure generation, config, effects.
 - `internal/{assign,templates,transaction,appearance,plugins,version}/` – one concern each.
