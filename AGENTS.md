@@ -52,7 +52,6 @@ docs/ is local only (ignored by git, except docs/demo). The locked tree is in do
 
 ## Orchestration (project part)
 - Worktree: `tdm new <topic> gowall`. Merge check: `make check`. Go caches are shared.
-- Builds need `nix develop`, so Codex sandboxes cannot run them. Builds go to Claude.
 
 ## Session start and end
 Default.
